@@ -97,12 +97,16 @@ button {
   inset:0 3px 8px; border-radius:0 0 8px 8px;
   background:var(--paint); box-shadow:inset 2px -3px #fff2;
 }
-.down .face {transform:translateY(3px)}
-.down .face:after {
-  top:55%; left:50%; transform:translateX(-50%); width:12px; height:12px;
-  border:3px solid currentColor; border-radius:50%;
+.down .face {bottom:-3px}
+.lit .face:after {
+  top:14.5px; left:50%; transform:translate(-50%,-50%); width:7px; height:7px;
+  background:currentColor; border-radius:4px;
 }
-.black.down .face:after {top:16%; width:9px; height:9px; border-width:2px}
+.sounding .face:after {width:13px; height:5px}
+/* On narrow keys, keep the mark clear of both neighbouring black keys. */
+@media (orientation:portrait) and (max-width:620px), (orientation:landscape) and (max-width:1160px) {
+  .lit:not(.black) .face:after {top:55%}
+}
 .key:focus-visible {outline:none}
 .instrument:focus-visible,.key:focus-visible .face {outline:3px solid #0864cc; outline-offset:-5px}
 .black:focus-visible .face {outline-color:#a6ddff}
@@ -126,9 +130,9 @@ button {
 @media (hover:hover) {.instrument:hover{filter:brightness(.97)}}
 @media (prefers-reduced-motion:no-preference) {
   .instrument svg {transition:transform 90ms}
-  .face {transition:transform 75ms ease-out}
+  .face {transition:bottom 75ms ease-out}
   .down .face {transition:none}
-  .lit:not(.down) .face:before {animation:linger 1.8s linear both}
+  .lit:not(.down) .face:before,.lit:not(.down) .face:after {animation:linger 1.8s linear both}
   @keyframes linger {0%,68%{opacity:1}100%{opacity:0}}
   .demo .sound,.demo .pipe {transform-box:fill-box; transform-origin:center; animation:play .24s ease-out}
   .demo .pipe {animation-delay:calc(var(--i)*18ms)}
@@ -331,13 +335,20 @@ function release(voice, immediate = false) {
   for (const osc of voice.oscillators) osc.stop(t + 6*tail);
 }
 // Leave a short rainbow behind a glissando, independent of the sound envelope.
-function highlight(midi, on) {
+function highlight(midi, on, voice) {
   // Middle C is reachable from either row. Both copies represent one note.
   board.querySelectorAll('[data-midi="'+midi+'"]').forEach(key => {
     clearTimeout(key.fade);
+    clearTimeout(key.decay);
+    key.classList.toggle('sounding',!!voice);
     key.classList.toggle('down',on);
-    if (on) key.classList.add('lit');
-    else key.fade = setTimeout(() => key.classList.remove('lit'),1800);
+    if (on) {
+      key.classList.add('lit');
+      // After six decay constants the fundamental is down by 52 dB.
+      // Organ sustains until release. Other oscillators stop at 6 s.
+      const decay = voice && timbres[voice.kind][0][2];
+      if (decay) key.decay = setTimeout(() => key.classList.remove('sounding'),1000 * Math.min(6,6*decay));
+    } else key.fade = setTimeout(() => key.classList.remove('lit'),1800);
   });
 }
 function changeNote(id, key) {
@@ -355,8 +366,9 @@ function changeNote(id, key) {
   if (!key) return;
   const midi = key.dataset.midi;
   if (!held.has(midi)) {
-    highlight(midi,true);
-    held.set(midi,{voice:play(Number(midi)),count:0});
+    const voice = play(Number(midi));
+    highlight(midi,true,voice);
+    held.set(midi,{voice,count:0});
   }
   held.get(midi).count++;
 }
@@ -371,7 +383,8 @@ function clearNotes() {
   voices.forEach(v => release(v,true));
   board.querySelectorAll('.lit').forEach(key => {
     clearTimeout(key.fade);
-    key.classList.remove('lit','down');
+    clearTimeout(key.decay);
+    key.classList.remove('lit','down','sounding');
   });
 }
 function tryInstrument(button) {
