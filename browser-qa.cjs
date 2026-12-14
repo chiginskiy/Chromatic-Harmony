@@ -111,7 +111,7 @@ async function run(){
       try{await gallery(p,width)}catch(e){errors.push(String(e));console.error(e)}
       await ctx.close();
     }
-    if(!before && typeof interactions==='function') await interactions(b,type,options);
+    if(!before) await interactions(b,type,options);
   } finally{
     await b.close();
     fs.writeFileSync(out+'/results.json',JSON.stringify({metrics,errors},null,2));
@@ -165,7 +165,14 @@ async function interactions(browser,type,options){
   await check('lab and free',async()=>{
     await p.goto(music);
     await press('compare');await press('playChord');await press('arp');
+    console.log('WEB AUDIO',await read(()=>[audio?.state,audio?.currentTime,voices.size,document.getElementById('soundStatus').textContent]));
     await p.waitForFunction(()=>audio?.state==='running'&&voices.size>0);
+    const started=await read(()=>audio.currentTime);
+    await p.waitForFunction(t=>audio.currentTime>t+.05,started);
+    await read(()=>{window.pendingEnds=voices.size;for(const osc of voices)osc.addEventListener('ended',()=>window.pendingEnds--)});
+    await press('stop');
+    await p.waitForFunction(()=>window.pendingEnds===0);
+    console.log('PASS audio clock and ended events');
     await press('stop');assert.equal(await read(()=>voices.size),0);
     await p.locator('#labKeys [data-midi="60"]').click();
     await choose('root','B');await choose('quality','9');await choose('bass','C');await press('toFree');
@@ -177,6 +184,7 @@ async function interactions(browser,type,options){
     if(mobile)await key.tap();else await key.click();
     await choose('octave',60);assert.deepEqual(await held(),[48]);
     await key.focus();await p.keyboard.press('Space');assert.deepEqual(await held(),[]);
+    assert.equal(await read(()=>voices.size),0);assert.equal(await read(()=>document.activeElement.dataset.midi),'60');
     await choose('octave',48);await press('freeSelectMode');
     await p.locator('#freeSelectMode').focus();
     await p.keyboard.press('a');await p.keyboard.press('d');await p.keyboard.press('g');
