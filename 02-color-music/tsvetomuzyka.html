@@ -436,11 +436,11 @@ function points(arr, r) {
 }
 function circle(ns, other = [], interactive = false) {
   let ps = pcs(ns).sort((a, b) => a - b);
-  let b = '<circle cx="160" cy="160" r="112" stroke="var(--line)" stroke-width="2" fill="none"/>';
-  if (other.length > 1) b += `<polygon points="${points(other, 112)}" stroke="var(--muted)" stroke-dasharray="6 5" fill="none" stroke-width="2"/>`;
-  if (ps.length > 1) b += `<polygon points="${points(ps, 112)}" fill="${colors[mod(ns[0].m)]}" fill-opacity=".15" stroke="var(--accent)" stroke-linejoin="round" stroke-width="3"/>`;
+  let b = '<circle cx="160" cy="160" r="101" stroke="var(--line)" stroke-width="2" fill="none"/>';
+  if (other.length > 1) b += `<polygon points="${points(other, 101)}" stroke="var(--muted)" stroke-dasharray="6 5" fill="none" stroke-width="2"/>`;
+  if (ps.length > 1) b += `<polygon points="${points(ps, 101)}" fill="${colors[mod(ns[0].m)]}" fill-opacity=".15" stroke="var(--accent)" stroke-linejoin="round" stroke-width="3"/>`;
   for (let i = 0; i < 12; i++) {
-    const [x, y] = polar(i, 112),
+    const [x, y] = polar(i, 101),
       [tx, ty] = polar(i, 136),
       n = ns.find(n => mod(n.m) === i);
     b += `<circle cx="${x}" cy="${y}" data-tone="${i}" r="${n ? 11 : 7}" fill="${colors[i]}" opacity="${n ? 1 : .45}" ${interactive ? `role="button" tabindex="0" data-pc="${i}" aria-label="${esc(pcLabel(i))}"` : ''}/><text x="${tx}" y="${ty + 4}" font-size="11" text-anchor="middle" font-weight="${n ? 750 : 400}">${esc(n ? noteLabel(n.s) : pcLabel(i))}</text>`;
@@ -453,10 +453,7 @@ function writtenOctave(n) {
   return (n.m - nat[p.l] - p.a) / 12 - 1;
 }
 function staff(ns) {
-  let ys = ns.map(n => {
-    let p = parse(n.s);
-    return 111 - ((Math.floor((n.m - nat[p.l] - p.a) / 12) - 1) * 7 + p.l - 30) * 6;
-  });
+  const ys = ns.map(n => 111 - (writtenOctave(n) * 7 + parse(n.s).l - 30) * 6);
   let top = Math.min(-30, ...ys.map(y => y - 36)),
     bottom = Math.max(180, ...ys.map(y => y + 28));
   const width = Math.max(320, 72 + ns.length * 48);
@@ -467,9 +464,7 @@ function staff(ns) {
   let step = 48;
   ns.forEach((n, i) => {
     let p = parse(n.s);
-    let octave = writtenOctave(n);
-    let diat = octave * 7 + p.l;
-    let y = 111 - (diat - 30) * 6;
+    const y = ys[i];
     let x = 83 + i * step;
     for (let ly = 123; ly <= y + 1; ly += 12) b += `<line x1="${x - 10}" x2="${x + 10}" y1="${ly}" y2="${ly}" stroke="var(--muted)"/>`;
     for (let ly = 51; ly >= y - 1; ly -= 12) b += `<line x1="${x - 10}" x2="${x + 10}" y1="${ly}" y2="${ly}" stroke="var(--muted)"/>`;
@@ -516,10 +511,11 @@ function keyboard(el, ns, start = 48, all = false, cb = m => sound([noteOf(m)]))
   }
   el.innerHTML = b + '</div>';
   el.querySelectorAll('[data-midi]').forEach(k => k.onclick = () => cb(+k.dataset.midi));
-  if (focus) el.scrollLeft = previousScroll;
-  if (focus) el.querySelector('[data-midi="' + focus + '"]')?.focus({
-    preventScroll: true
-  });else if (ns.length && el.clientWidth) {
+  if (focus) {
+    el.scrollLeft = previousScroll;
+    const target = Math.min(end - 1, Math.max(lo, Number(focus)));
+    el.querySelector('[data-midi="' + target + '"]')?.focus({preventScroll:true});
+  } else if (ns.length && el.clientWidth) {
     const key = el.querySelector('[aria-pressed=true]');
     if (key) el.scrollLeft = Math.max(0, key.offsetLeft - 48);
   }
@@ -763,7 +759,11 @@ function freeClick(m) {
     if (freeSet.has(m)) {
       freeSet.delete(m);
       spellings.delete(m);
-    } else freeSet.add(m);
+      stop();
+      renderFree();
+      return;
+    }
+    freeSet.add(m);
     renderFree();
   }
   sound([noteOf(m)]);
@@ -931,7 +931,12 @@ $('playFree').onclick = () => {
   let ns = freeNotes();
   if (ns.length) sound(ns);
 };
-$('octave').onchange = renderFree;
+$('octave').onchange = () => {
+  stop();
+  renderFree();
+  const anchor = $('freeKeys').querySelector?.('[data-midi="' + $('octave').value + '"]');
+  if (anchor) $('freeKeys').scrollLeft = anchor.offsetLeft;
+};
 $('allColors').onchange = renderFree;
 document.addEventListener('keydown', e => {
   if (tab !== 'free' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || e.isComposing || e.target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
