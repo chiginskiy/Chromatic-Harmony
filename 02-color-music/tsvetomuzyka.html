@@ -438,9 +438,30 @@ function stop() {
   clearHighlights();
   for (const voice of voices) silence(voice);
 }
+// Share one output per context. Below 0.75 the transfer is linear.
+// Give the shaper headroom before summing loud overlapping notes.
+const outputs = new WeakMap();
+function outputFor(context) {
+  if (!context.createWaveShaper) return context.destination;
+  if (!outputs.has(context)) {
+    const input = context.createGain(), shaper = context.createWaveShaper();
+    input.gain.value = 1 / 8;
+    const curve = new Float32Array(4097);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i - 2048) / 256;
+      const excess = Math.abs(x) - .75;
+      curve[i] = excess <= 0 ? x : Math.sign(x) * (.75 + .21 * Math.tanh(excess / .21));
+    }
+    shaper.curve = curve;
+    input.connect(shaper);
+    shaper.connect(context.destination);
+    outputs.set(context, input);
+  }
+  return outputs.get(context);
+}
 function schedule(source, gain, start, end) {
   source.connect(gain);
-  gain.connect(audio.destination);
+  gain.connect(outputFor(audio));
   source.onended = () => {
     source.disconnect();
     gain.disconnect();
