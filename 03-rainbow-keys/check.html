@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>03 · Проверка клавиатуры</title>
+<style>
+  body {margin:8px; background:#eee; font:16px/1.35 system-ui;color:#222}
+  main {display:flex;gap:12px}
+  iframe {display:block;border:0}
+  h2 {font-size:16px}
+  #result {white-space:pre-wrap;max-width:860px}
+  button {padding:8px;font:inherit}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h2>414 × 715 · Вертикально</h2>
+  <iframe src="index.html" width="414" height="715" title="Вертикально"></iframe>
+</section>
+<section>
+  <h2>896 × 326 · Горизонтально</h2>
+  <iframe src="index.html" width="896" height="326" title="Горизонтально"></iframe>
+  <p><button id="test" disabled>Проверить раскладки и аккорды</button></p>
+  <p>Скачать файлы для автономной работы · <a href="index.html" download="index.html">Клавиатура</a> · <a href="check.html" download="check.html">Проверка</a> · <a href="README.md" download="README.md">Инструкция</a></p>
+  <div id="result" role="status">Нажмите кнопку. Прозвучат два аккорда.</div>
+</section>
+</main>
+<script>
+'use strict';
+const result = document.getElementById('result');
+const test = document.getElementById('test');
+const frames = [...document.querySelectorAll('iframe')];
+window.addEventListener('load', () => { test.disabled = false; });
+function check(condition, message) {
+  if (!condition) throw Error(message);
+}
+function measure(frame) {
+  const w = frame.contentWindow, doc = frame.contentDocument;
+  const keys = [...doc.querySelectorAll('.key')];
+  const rows = doc.querySelectorAll('.row').length;
+  check(rows === (w.innerWidth > w.innerHeight ? 1 : 2), 'Число рядов');
+  check(keys.length === 24 + rows && new Set(keys.map(k=>k.dataset.midi)).size === 25, 'Диапазон');
+  check(doc.documentElement.scrollWidth === w.innerWidth &&
+        doc.documentElement.scrollHeight === w.innerHeight, 'Размер страницы');
+  w.scrollTo(200,200);
+  check(!w.scrollX && !w.scrollY, 'Прокрутка');
+  for (const b of doc.querySelectorAll('button')) {
+    const rect = b.getBoundingClientRect(), style = w.getComputedStyle(b);
+    check(rect.top >= 0 && rect.left >= 0 && rect.right <= w.innerWidth && rect.bottom <= w.innerHeight, 'Границы кнопки');
+    check(b.scrollWidth <= b.clientWidth + 1, 'Ширина подписи ' + b.textContent.trim());
+    check(style.userSelect === 'none' || style.webkitUserSelect === 'none','Выделение');
+    check(style.touchAction === 'none','Жесты');
+    const point = doc.elementFromPoint(rect.x + rect.width/2,rect.y + rect.height*.75);
+    check(point?.closest('button') === b, 'Попадание ' + b.getAttribute('aria-label'));
+  }
+  const width = Math.round(keys[0].getBoundingClientRect().width);
+  result.textContent += w.innerWidth + ' × ' + w.innerHeight + ' · 25 нот, белая клавиша ' + width + ' px, без прокрутки.\n';
+}
+// Exercise the same per-finger state transitions used by the pointer handlers.
+// This checks the page logic, not the device's delivery of physical touch events.
+function chord(frame) {
+  const w = frame.contentWindow, doc = frame.contentDocument;
+  const key = midi => doc.querySelector('[data-midi="'+midi+'"]');
+  const held = () => [...doc.querySelectorAll('.down')].map(k=>k.dataset.midi).join(',');
+  w.clearNotes();
+  w.changeNote(1,key(60));
+  w.changeNote(2,key(64));
+  w.changeNote(3,key(67));
+  check(held() === '60,64,67','Аккорд');
+  check(doc.querySelector('#error').hidden,'Web Audio');
+  w.lift(2);
+  check(held() === '60,67','Снятие средней ноты');
+  w.changeNote(1,key(61));
+  check(held() === '61,67' && key(61).classList.contains('lit'),'Переход на чёрную клавишу');
+  w.lift(1);
+  w.lift(3);
+  check(!held() && key(60).classList.contains('lit'),'Цветной след');
+  if (doc.querySelectorAll('.row').length === 2) {
+    const [upper,lower] = doc.querySelectorAll('[data-midi="72"]');
+    w.changeNote(4,upper);
+    w.changeNote(5,lower);
+    w.lift(4);
+    check(held() === '72,72','Общая нота двух рядов');
+    w.lift(5);
+  }
+  check(!held(),'Залипание');
+}
+test.onclick = async () => {
+  test.disabled = true;
+  result.textContent = '';
+  try {
+    for (const frame of frames) { measure(frame); chord(frame); }
+    result.textContent += 'Аккорды, переход на чёрную клавишу и снятие пальцев прошли проверку.\n';
+    await new Promise(resolve => setTimeout(resolve,2000));
+    for (const frame of frames) check(!frame.contentDocument.querySelector('.lit'),'Сброс цвета');
+    result.textContent += 'Цвет погас. Проверьте жесты и звук на самом телефоне.';
+  } catch (e) {
+    result.textContent += 'Ошибка проверки. ' + e.message;
+  } finally {
+    test.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
