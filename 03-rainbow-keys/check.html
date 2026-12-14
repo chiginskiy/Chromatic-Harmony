@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>03 · Проверка клавиатуры</title>
+<style>
+  body {margin:8px; background:#eee; font:16px/1.35 system-ui;color:#222}
+  main {display:flex;flex-wrap:wrap;gap:12px}
+  iframe {display:block;border:0}
+  h2 {font-size:16px}
+  #result {white-space:pre-wrap;max-width:860px}
+  button {padding:8px;font:inherit}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h2>414 × 715 · Вертикально</h2>
+  <iframe src="index.html" width="414" height="715" title="Вертикально"></iframe>
+</section>
+<section>
+  <h2>896 × 326 · Горизонтально</h2>
+  <iframe src="index.html" width="896" height="326" title="Горизонтально"></iframe>
+  <p><button id="test" disabled>Проверить раскладки и аккорды</button></p>
+  <p>Скачать файлы для автономной работы · <a href="index.html" download="index.html">Клавиатура</a> · <a href="check.html" download="check.html">Проверка</a> · <a href="README.md" download="README.md">Инструкция</a></p>
+  <div id="result" role="status">Нажмите кнопку. Проверка может воспроизвести аккорды.</div>
+</section>
+<section>
+  <h2>568 × 320 · Узкое окно</h2>
+  <iframe src="index.html" width="568" height="320" title="Узкое окно"></iframe>
+</section>
+</main>
+<script>
+'use strict';
+const result = document.getElementById('result');
+const test = document.getElementById('test');
+const frames = [...document.querySelectorAll('iframe')];
+window.addEventListener('load', () => { test.disabled = false; });
+function check(condition, message) {
+  if (!condition) throw Error(message);
+}
+function measure(frame) {
+  const w = frame.contentWindow, doc = frame.contentDocument;
+  const keys = [...doc.querySelectorAll('.key')];
+  const rows = doc.querySelectorAll('.row').length;
+  const palette = 'e53935 f06427 f28b23 f4bb24 ebd52d 4dae53 20a99a 48bce7 426cce 35439c 6551a7 b64f96'.split(' ');
+  for (const [i,row] of doc.querySelectorAll('.row').entries()) {
+    const notes = [...row.querySelectorAll('.key')];
+    const start = rows === 2 && i === 0 ? 72 : 60;
+    check(notes.length === (rows === 2 ? 13 : 25), 'Длина ряда');
+    notes.forEach((key,j) => {
+      const midi = start+j;
+      check(+key.dataset.midi === midi, 'Порядок нот');
+      check(key.classList.contains('black') === [1,3,6,8,10].includes(midi%12), 'Чёрные клавиши');
+      check(w.getComputedStyle(key).getPropertyValue('--paint').trim() === '#'+palette[midi%12], 'Цвет ноты');
+      check(key.getAttribute('aria-label') && key.tabIndex === 0, 'Доступность ноты');
+      const degree = [0,2,4,5,7,9,11].indexOf(midi%12) + 1;
+      const digit = key.querySelector('.number');
+      if (degree) {
+        check(digit?.textContent === String(degree) && digit.offsetWidth > 0, 'Ступень ' + midi);
+        check(key.getAttribute('aria-label').endsWith('ступень ' + degree), 'Озвучивание ступени ' + midi);
+        const box = digit.getBoundingClientRect();
+        check(box.top >= key.querySelector('b').getBoundingClientRect().bottom &&
+              box.bottom <= key.getBoundingClientRect().bottom, 'Положение цифры ' + midi);
+      } else check(!digit, 'Цифра на чёрной клавише');
+    });
+  }
+  check(rows === (w.innerWidth > w.innerHeight ? 1 : 2), 'Число рядов');
+  check(keys.length === 24 + rows && new Set(keys.map(k=>k.dataset.midi)).size === 25, 'Диапазон');
+  check(doc.documentElement.scrollWidth === w.innerWidth &&
+        doc.documentElement.scrollHeight === w.innerHeight, 'Размер страницы');
+  w.scrollTo(200,200);
+  check(!w.scrollX && !w.scrollY, 'Прокрутка');
+  for (const b of doc.querySelectorAll('button')) {
+    const rect = b.getBoundingClientRect(), style = w.getComputedStyle(b);
+    check(rect.top >= 0 && rect.left >= 0 && rect.right <= w.innerWidth && rect.bottom <= w.innerHeight, 'Границы кнопки');
+    check(b.scrollWidth <= b.clientWidth + 1, 'Ширина подписи ' + b.textContent.trim());
+    check(style.userSelect === 'none' || style.webkitUserSelect === 'none','Выделение');
+    check(style.touchAction === 'none','Жесты');
+    const point = doc.elementFromPoint(rect.x + rect.width/2,rect.y + rect.height*.75);
+    check(point?.closest('button') === b, 'Попадание ' + b.getAttribute('aria-label'));
+  }
+  const width = Math.round(keys[0].getBoundingClientRect().width);
+  result.textContent += w.innerWidth + ' × ' + w.innerHeight + ' · 25 нот, белая клавиша ' + width + ' px, без прокрутки.\n';
+}
+// Exercise the same per-finger state transitions used by the pointer handlers.
+// This checks the page logic, not the device's delivery of physical touch events.
+function chord(frame) {
+  const w = frame.contentWindow, doc = frame.contentDocument;
+  const key = midi => doc.querySelector('[data-midi="'+midi+'"]');
+  const held = () => [...doc.querySelectorAll('.down')].map(k=>k.dataset.midi).join(',');
+  function marker(midi, width, height) {
+    const k = key(midi), face = k.querySelector('.face');
+    check(face.getBoundingClientRect().top === k.getBoundingClientRect().top, 'Зазор над клавишей ' + midi);
+    const mark = w.getComputedStyle(face,'::after');
+    check(parseFloat(mark.width) === width && parseFloat(mark.height) === height &&
+          mark.backgroundColor === mark.color, 'Знак ноты ' + midi);
+  }
+  w.clearNotes();
+  w.changeNote(1,key(60));
+  w.changeNote(2,key(64));
+  w.changeNote(3,key(67));
+  check(held() === '60,64,67','Аккорд');
+  check(doc.querySelector('#error').hidden,'Web Audio');
+  marker(64,13,5);
+  const before = key(63).getBoundingClientRect();
+  w.changeNote(2,key(63));
+  check(held() === '60,63,67' && key(64).classList.contains('lit'), 'До минор и след Ми');
+  marker(63,13,5);
+  marker(64,7,7);
+  const after = key(63).getBoundingClientRect();
+  check(['x','y','width','height'].every(p => before[p] === after[p]), 'Смещение области касания');
+  w.lift(2);
+  marker(63,7,7);
+  check(held() === '60,67','Снятие средней ноты');
+  w.changeNote(1,key(61));
+  check(held() === '61,67' && key(61).classList.contains('lit'),'Переход на чёрную клавишу');
+  w.lift(1);
+  w.lift(3);
+  check(!held() && key(60).classList.contains('lit'),'Цветной след');
+  if (doc.querySelectorAll('.row').length === 2) {
+    const [upper,lower] = doc.querySelectorAll('[data-midi="72"]');
+    w.changeNote(4,upper);
+    w.changeNote(5,lower);
+    w.lift(4);
+    check(held() === '72,72','Общая нота двух рядов');
+    w.lift(5);
+    check([upper,lower].every(k => k.classList.contains('lit')), 'Общий след До5');
+  }
+  w.changeNote(6,key(63));
+  marker(63,13,5);
+  w.lift(6);
+  check(!held() && !doc.querySelector('.sounding'),'Залипание');
+}
+test.onclick = async () => {
+  test.disabled = true;
+  result.textContent = '';
+  try {
+    for (const frame of frames) { measure(frame); chord(frame); }
+    result.textContent += 'Проверены аккорды, верхний край клавиш, черта при нажатии и точка после отпускания.\n';
+    await new Promise(resolve => setTimeout(resolve,2000));
+    for (const frame of frames) check(!frame.contentDocument.querySelector('.lit'),'Сброс цвета');
+    result.textContent += 'Цвет погас. Проверьте жесты и звук на самом телефоне.';
+  } catch (e) {
+    result.textContent += 'Ошибка проверки. ' + e.message;
+  } finally {
+    test.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

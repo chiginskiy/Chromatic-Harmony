@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#303135">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>До = 1 · Радужные клавиши</title>
+<style>
+:root {
+  --edge:clamp(6px,1.8vmin,17px);
+  --gap:clamp(6px,1.9vmin,18px);
+  --ink0:#2b2c31;
+  --case:#303135;
+}
+* {
+  box-sizing:border-box; touch-action:none; user-select:none;
+  -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none;
+}
+html,body {
+  margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none;
+  background:var(--case); color:var(--ink0);
+  font:700 16px/1.14 ui-rounded,system-ui,sans-serif; -webkit-text-size-adjust:100%;
+}
+body {position:fixed; top:0; left:0; height:100dvh; transform-origin:0 0}
+main {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  padding:calc(var(--edge) + env(safe-area-inset-top,0px)) calc(var(--edge) + env(safe-area-inset-right,0px))
+          calc(var(--edge) + env(safe-area-inset-bottom,0px)) calc(var(--edge) + env(safe-area-inset-left,0px));
+  background:radial-gradient(ellipse at 18% 0%,#494a4d,transparent 72%),linear-gradient(150deg,#37383c,#292a2d);
+  box-shadow:inset 0 2px 2px #ffffff18,inset 0 -3px 2px #0003;
+}
+main:before {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.08;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23g)' d='M0 0h96v96H0z'/%3E%3C/svg%3E");
+}
+button {
+  appearance:none; -webkit-appearance:none; position:relative; font:inherit; color:inherit;
+  cursor:pointer; background:none; padding:0; border:0; margin:0;
+}
+.instruments {
+  display:flex; justify-content:center; gap:var(--gap); height:clamp(84px,15%,140px);
+  padding:2px 2px clamp(13px,3.2vmin,23px); flex:none;
+}
+.instrument {
+  flex:1; min-width:0; max-width:230px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:3px; padding:5px 0 7px;
+  font-size:clamp(11px,3.38vw,19px); letter-spacing:-.01em;
+  border-radius:clamp(13px,4.6vmin,29px);
+  background:linear-gradient(160deg,#fffef7,#e9e7de);
+  box-shadow:inset 0 2px #fff,0 3px #aaa8a1,0 5px 1px #191a1c,0 7px 5px #0004;
+}
+.instrument[aria-pressed=true] {
+  background:linear-gradient(#ffe197,#ffd064);
+  box-shadow:inset 0 3px 5px #b0772677,0 1px #bf8d3c,0 0 0 3px #202125;
+}
+.instrument svg {width:86%; height:100%; min-height:0; max-height:92px; pointer-events:none}
+.instrument:active {box-shadow:inset 0 3px 6px #0004}
+.instrument:active svg {transform:translateY(1px) scale(.96)}
+#keys {min-height:0; flex:1; display:grid; grid-template-rows:1fr 1fr; gap:clamp(8px,2vmin,17px)}
+.row {
+  isolation:isolate; position:relative; overflow:hidden;
+  background:#393a3d; border:3px solid #191a1d; border-radius:12px;
+  box-shadow:0 -2px 2px #0006,0 2px 1px #ffffff26;
+}
+/* Only the face moves. The button remains a stationary hit target. */
+.key {
+  position:absolute; top:0; left:var(--left); width:calc(100% / var(--count)); height:100%;
+  font-size:clamp(12px,3.5vw,24px); letter-spacing:-.025em;
+}
+.black {z-index:1; transform:translateX(-50%); width:calc(74% / var(--count)); height:49%}
+.face {
+  display:flex; align-items:flex-end; justify-content:center; position:absolute; inset:0 1px;
+  pointer-events:none; padding-bottom:clamp(28px,5.6vh,60px); border-radius:3px 3px 10px 10px; overflow:hidden;
+  background:linear-gradient(#d5d4d1,#fffefa 10%,#fffefa 80%,#f8f6f0);
+  box-shadow:inset 0 -6px #cac8c3,inset 0 -8px #fff;
+}
+.black .face {
+  inset:0; border-radius:0 0 11px 11px; padding:0;
+  background:linear-gradient(97deg,#3b3c41,#23242a);
+  box-shadow:inset 0 -8px #111216,inset 0 -10px #55565c,inset 3px 0 2px #ffffff20,1px 5px 5px #17182044;
+}
+.face b {position:relative; font:inherit}
+.face:before,.face:after {content:""; position:absolute; pointer-events:none}
+[data-labels=dots] .key:not(.black):not(.lit) .face:after {
+  width:clamp(7px,2vmin,14px); aspect-ratio:1; bottom:clamp(13px,2.4vh,30px);
+  border-radius:50%; background:var(--paint); box-shadow:0 0 0 1px #23242a24;
+}
+.lit .face {color:var(--ink)}
+.lit .face:before {
+  inset:0; background:linear-gradient(#fff5,transparent 56%),var(--paint);
+  box-shadow:inset 0 6px 7px #0002,inset 0 -6px #0002,inset 0 -8px #fff3;
+}
+.lit .face b {background:var(--paint); border-radius:5px; box-shadow:0 0 0 3px var(--paint)}
+.black.lit .face:before {
+  inset:0 3px 8px; border-radius:0 0 8px 8px;
+  background:var(--paint); box-shadow:inset 2px -3px #fff2;
+}
+.down .face {bottom:-3px}
+.lit .face:after {
+  top:14.5px; left:50%; transform:translate(-50%,-50%); width:7px; height:7px;
+  background:currentColor; border-radius:4px;
+}
+.sounding .face:after {width:13px; height:5px}
+/* On narrow keys, keep the mark clear of both neighbouring black keys. */
+@media (orientation:portrait) and (max-width:620px), (orientation:landscape) and (max-width:1160px) {
+  .lit:not(.black) .face:after {top:55%}
+}
+.key:focus-visible {outline:none}
+.instrument:focus-visible,.key:focus-visible .face {outline:3px solid #0864cc; outline-offset:-5px}
+.black:focus-visible .face {outline-color:#a6ddff}
+#error {
+  position:absolute; inset:auto 5% 10%; z-index:5; text-align:center;
+  border-radius:12px; background:white; padding:12px; pointer-events:none;
+}
+@media (orientation:landscape) {
+  #keys {grid-template-rows:1fr}
+  .instruments {height:clamp(60px,19%,138px)}
+  .instrument {flex-direction:row; font-size:clamp(11px,1.8vw,22px); gap:clamp(4px,.75vw,15px); max-width:310px; padding:3px 0}
+  .instrument svg {width:32%; max-width:110px}
+  .key {font-size:clamp(11px,1.7vw,25px)}
+  .face {padding-bottom:clamp(30px,9.5vh,70px)}
+}
+@media (orientation:landscape) and (max-width:740px) {
+  .instrument {font-size:clamp(10px,2vw,13px); gap:3px}
+  .instrument svg {width:30%}
+  .key {font-size:clamp(10px,2.1vw,14px)}
+}
+@media (hover:hover) {.instrument:hover{filter:brightness(.97)}}
+@media (prefers-reduced-motion:no-preference) {
+  .instrument svg {transition:transform 90ms}
+  .face {transition:bottom 75ms ease-out}
+  .down .face {transition:none}
+  .lit:not(.down) .face:before,.lit:not(.down) .face:after {animation:linger 1.8s linear both}
+  @keyframes linger {0%,68%{opacity:1}100%{opacity:0}}
+  .demo .sound,.demo .pipe {transform-box:fill-box; transform-origin:center; animation:play .24s ease-out}
+  .demo .pipe {animation-delay:calc(var(--i)*18ms)}
+  [data-sound=xylo].demo .sound {transform-origin:90% 90%; animation-name:strike}
+  [data-sound=guitar].demo .sound {animation:vibrate .05s 5}
+  @keyframes play {40%{transform:translateY(3px)}}
+  @keyframes vibrate {50%{transform:translateX(1.5px)}}
+  @keyframes strike {40%{transform:rotate(-18deg)}}
+}
+
+/* Degree numbers are relative to C in both octaves. */
+.number {display:none}
+body:not([data-labels=dots]) .key:not(.black) .face {
+  flex-direction:column; justify-content:flex-end; align-items:center;
+  gap:clamp(4px,.9vmin,9px); padding-bottom:clamp(11px,2.1vmin,22px);
+}
+body:not([data-labels=dots]) .number {
+  display:flex; position:relative; align-items:center; justify-content:center;
+  width:1.35em; height:1.35em; border-radius:.34em; font-weight:800;
+  font-size:clamp(14px,3.8vmin,25px); line-height:1; font-variant-numeric:tabular-nums;
+  letter-spacing:0; color:var(--print);
+}
+body[data-labels=tiles] .number,body:not([data-labels=dots]) .lit .number {
+  color:var(--ink); background:var(--paint);
+}
+body[data-labels=octaves] .number {margin-top:5px}
+body[data-labels=octaves] .number:not([data-octave="0"]):before {
+  content:""; position:absolute; width:max(3px,.2em); aspect-ratio:1;
+  background:currentColor; border-radius:50%; top:-.16em;
+}
+body[data-labels=octaves] .number[data-octave="2"]:before {box-shadow:0 -.26em currentColor}
+body[data-labels=octaves] .lit .number {box-shadow:0 -.48em var(--paint)}
+@media (orientation:landscape) and (max-height:360px) {
+  body:not([data-labels=dots]) .key:not(.black) .face {gap:3px; padding-bottom:10px}
+  body[data-labels=octaves] .number {margin-top:6px}
+}
+</style>
+</head>
+<body data-labels="numbers">
+<main aria-label="Радужные клавиши">
+  <div class="instruments" role="group" aria-label="Инструмент">
+    <button class="instrument" data-sound="piano" aria-pressed="true">
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="13" y="10" width="70" height="43" rx="5" fill="#303454"/><rect x="15" y="49" width="7" height="21" rx="2" fill="#303454"/><rect x="74" y="49" width="7" height="21" rx="2" fill="#303454"/><rect x="29" y="53" width="38" height="10" rx="2" fill="#303454"/><path d="M43 63v5m10-5v5" stroke="#ffd16b" fill="none" stroke-width="4"/><rect x="17" y="14" width="62" height="18" rx="2" fill="#535e89"/><rect x="40" y="25" width="16" height="3" rx="1" fill="#ffd16b"/><rect x="10" y="7" width="76" height="6" rx="2" fill="#303454"/><rect x="13" y="33" width="70" height="3" rx="0" fill="#ffd16b"/><path d="M13 36H83L88 49V58H8V49Z" fill="#303454"/>
+        <g class="sound"><path d="M20 39h56l3 13H17z" fill="#fffaf0"/><path d="M27 39v12M34 39v12M41 39v12M48 39v12M55 39v12M62 39v12M69 39v12" stroke="#303454" fill="none" stroke-width="1"/><path d="M27 39v6M34 39v6M48 39v6M55 39v6M62 39v6" stroke="#303454" fill="none" stroke-width="4"/></g><path d="M12 54H84M16 9H80" stroke="#8994b0" fill="none" stroke-width="1.6"/><path d="M23 18H39M43 18H46" stroke="#838fb5" fill="none" stroke-width="2"/>
+      </svg>Пианино</button>
+    <button class="instrument" data-sound="guitar" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(48 37) rotate(51) scale(.91)"><path d="M-9-44H9M-9-38H9M-9-32H9" stroke="#73442e" fill="none" stroke-width="3"/><rect x="-6" y="-48" width="12" height="20" rx="3" fill="#aa4b31"/><rect x="-4" y="-31" width="8" height="27" rx="1" fill="#73442e"/><path fill="#fcca5a" d="M0-12C-12-12-19-5-16 5Q-14 11-21 17C-34 34-18 46 0 46S34 34 21 17Q14 11 16 5C19-5 12-12 0-12Z" stroke="#aa4b31" stroke-width="3"/><path d="M-16 34Q-24 27-16 20M-12 15l1-2" stroke="#ffec99" fill="none" stroke-width="2.4"/><path d="M10 5Q20 18 7 22Q14 13 10 5" fill="#c9582b"/><rect x="-4" y="-31" width="8" height="32" rx="1" fill="#73442e"/><circle cx="0" cy="10" r="11" fill="#fffaf0"/><circle cx="0" cy="10" r="8" fill="#3b3f5b"/><rect x="-11" y="27" width="22" height="5" rx="2" fill="#73442e"/>
+        <g class="sound"><path d="M-1.6-42V29M1.6-42V29" stroke="#fffaf0" fill="none" stroke-width="1.3"/></g></g>
+      </svg>Гитара</button>
+    <button class="instrument" data-sound="xylo" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="rotate(-9 48 38)"><path d="M8 26l80 8M8 52l80-3" stroke="#73442e" fill="none" stroke-width="6"/><rect x="10" y="13" width="11" height="57" rx="4" fill="#743e47"/><rect x="10" y="10" width="11" height="57" rx="4" fill="#ed5054"/><path d="M15.5 26.0v.2M15.5 52.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="23" y="16" width="11" height="52" rx="4" fill="#743e47"/><rect x="23" y="13" width="11" height="52" rx="4" fill="#ff922d"/><path d="M28.5 27.3v.2M28.5 51.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="36" y="19" width="11" height="47" rx="4" fill="#743e47"/><rect x="36" y="16" width="11" height="47" rx="4" fill="#faca36"/><path d="M41.5 28.6v.2M41.5 51.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="49" y="22" width="11" height="42" rx="4" fill="#743e47"/><rect x="49" y="19" width="11" height="42" rx="4" fill="#44b890"/><path d="M54.5 29.9v.2M54.5 50.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="62" y="25" width="11" height="37" rx="4" fill="#743e47"/><rect x="62" y="22" width="11" height="37" rx="4" fill="#399bdc"/><path d="M67.5 31.2v.2M67.5 50.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="75" y="28" width="11" height="32" rx="4" fill="#743e47"/><rect x="75" y="25" width="11" height="32" rx="4" fill="#885aa8"/><path d="M80.5 32.5v.2M80.5 49.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/></g>
+        <g class="sound"><path d="M47 11L87 35" stroke="#fffaf0" fill="none" stroke-width="8"/><path d="M47 11L87 35" stroke="#73442e" fill="none" stroke-width="4.5"/><circle cx="47" cy="11" r="9" fill="#fffaf0"/><circle cx="47" cy="11" r="7" fill="#303454"/></g>
+      </svg>Ксилофон</button>
+    <button class="instrument" data-sound="organ" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <defs><linearGradient id="pipe"><stop offset="0.00" stop-color="#477e9e"/><stop offset="0.33" stop-color="#b6eced"/><stop offset="0.67" stop-color="#7ccbdc"/><stop offset="1.00" stop-color="#4781ac"/></linearGradient></defs><rect x="10" y="38" width="76" height="18" rx="3" fill="#aa4b31"/>
+        <g class="pipe" style="--i:0"><rect x="12.0" y="20" width="9" height="26" rx="1" fill="url(#pipe)"/><rect x="12.0" y="20" width="9" height="3" rx="1" fill="#303454"/><rect x="14.0" y="27" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:1"><rect x="22.5" y="13" width="9" height="33" rx="1" fill="url(#pipe)"/><rect x="22.5" y="13" width="9" height="3" rx="1" fill="#303454"/><rect x="24.5" y="29" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:2"><rect x="33.0" y="7" width="9" height="39" rx="1" fill="url(#pipe)"/><rect x="33.0" y="7" width="9" height="3" rx="1" fill="#303454"/><rect x="35.0" y="31" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:3"><rect x="43.5" y="3" width="9" height="43" rx="1" fill="url(#pipe)"/><rect x="43.5" y="3" width="9" height="3" rx="1" fill="#303454"/><rect x="45.5" y="33" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:4"><rect x="54.0" y="7" width="9" height="39" rx="1" fill="url(#pipe)"/><rect x="54.0" y="7" width="9" height="3" rx="1" fill="#303454"/><rect x="56.0" y="31" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:5"><rect x="64.5" y="13" width="9" height="33" rx="1" fill="url(#pipe)"/><rect x="64.5" y="13" width="9" height="3" rx="1" fill="#303454"/><rect x="66.5" y="29" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:6"><rect x="75.0" y="20" width="9" height="26" rx="1" fill="url(#pipe)"/><rect x="75.0" y="20" width="9" height="3" rx="1" fill="#303454"/><rect x="77.0" y="27" width="5" height="4" rx="0" fill="#3b3f5b"/></g><rect x="7" y="42" width="82" height="6" rx="2" fill="#aa4b31"/><rect x="10" y="47" width="76" height="21" rx="3" fill="#73442e"/><rect x="8" y="44" width="80" height="3" rx="1" fill="#ffd16b"/><path d="M20 50h56l3 13H17z" fill="#fffaf0"/><path d="M27 50v12M34 50v12M41 50v12M48 50v12M55 50v12M62 50v12M69 50v12" stroke="#303454" fill="none" stroke-width="1"/><path d="M27 50v6M34 50v6M48 50v6M55 50v6M62 50v6" stroke="#303454" fill="none" stroke-width="4"/><rect x="8" y="64" width="80" height="5" rx="2" fill="#aa4b31"/>
+      </svg>Орган</button>
+  </div>
+  <div id="keys" role="group" aria-label="Клавиши"></div>
+  <div id="error" role="status" hidden>Не удалось включить звук. Коснитесь клавиши ещё раз.</div>
+</main>
+<script>
+'use strict';
+// The same pitch colours as 02-color-music, repeated in each octave.
+const colors = ['#e53935','#f06427','#f28b23','#f4bb24','#ebd52d','#4dae53',
+                '#20a99a','#48bce7','#426cce','#35439c','#6551a7','#b64f96'];
+const names = ['До','До♯','Ре','Ми♭','Ми','Фа','Фа♯','Соль','Ля♭','Ля','Си♭','Си'];
+const degrees = [1,0,2,0,3,4,0,5,0,6,0,7];
+const inks = ['#c52e2a','#ae5000','#896900','#237438','#066f96','#35439c','#a03080'];
+const board = document.querySelector('#keys');
+const instruments = [...document.querySelectorAll('.instrument')];
+const error = document.querySelector('#error');
+const wide = matchMedia('(orientation:landscape)');
+// A browser can retain a magnified, offset view when opening a local file or
+// rotating. Keep the whole instrument inside that view, including its controls.
+const viewport = window.visualViewport;
+function fitKeyboard() {
+  const style = document.body.style;
+  if (!viewport) {
+    style.height = window.innerHeight + 'px';
+    return;
+  }
+  const {width,height,scale,offsetLeft,offsetTop} = viewport;
+  if (!(width > 0 && height > 0 && scale > 0)) return;
+  style.width = width * scale + 'px';
+  style.height = height * scale + 'px';
+  style.transform = scale === 1 && !offsetLeft && !offsetTop ? 'none' :
+    'translate(' + offsetLeft + 'px,' + offsetTop + 'px) scale(' + 1/scale + ')';
+}
+let pendingFit = 0;
+function scheduleFit() {
+  if (pendingFit) return;
+  pendingFit = requestAnimationFrame(() => {
+    pendingFit = 0;
+    fitKeyboard();
+  });
+}
+viewport?.addEventListener('resize',scheduleFit);
+viewport?.addEventListener('scroll',scheduleFit);
+for (const type of ['resize','pageshow','orientationchange']) {
+  window.addEventListener(type,scheduleFit);
+}
+fitKeyboard();
+const fingers = new Map(), held = new Map(), voices = new Set();
+let sound = 'piano', audio, mix;
+
+function octaveRow(start, count) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.style.setProperty('--count',count);
+  let index = 0;
+  for (let midi = start; index < count; midi++) {
+    const pitch = midi % 12, label = names[pitch];
+    const black = [1,3,6,8,10].includes(pitch);
+    const key = document.createElement('button');
+    key.className = black ? 'key black' : 'key';
+    key.dataset.midi = midi;
+    key.setAttribute('aria-label', label + ' ' + (Math.floor(midi / 12) - 1));
+    key.style.setProperty('--left',100 * index / count + '%');
+    key.style.setProperty('--paint',colors[pitch]);
+    key.style.setProperty('--ink',pitch >= 8 ? '#fff' : '#080808');
+    const face = document.createElement('span');
+    face.className = 'face';
+    key.appendChild(face);
+    if (!black) {
+      const text = document.createElement('b');
+      text.textContent = label;
+      const n = degrees[pitch];
+      const digit = document.createElement('span');
+      digit.setAttribute('aria-hidden','true');
+      digit.className = 'number';
+      digit.textContent = n;
+      digit.dataset.octave = Math.floor((midi-60)/12);
+      digit.style.setProperty('--print',inks[n-1]);
+      face.append(text,digit);
+      key.dataset.name = key.getAttribute('aria-label');
+      if (document.body.dataset.labels !== 'dots') key.setAttribute('aria-label',key.dataset.name + ', ступень ' + n);
+      index++;
+    }
+    row.appendChild(key);
+  }
+  board.appendChild(row);
+}
+function layout() {
+  clearNotes();
+  board.textContent = '';
+  if (wide.matches) octaveRow(60,15);
+  else {
+    octaveRow(72,8);
+    octaveRow(60,8);
+  }
+}
+
+// Keep creation and resume in the gesture handler, including the first iOS tap.
+function enableAudio() {
+  try {
+    if (!audio || audio.state === 'closed') {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      audio = new Context({latencyHint:'interactive'});
+      mix = audio.createDynamicsCompressor();
+      mix.threshold.value = -12;
+      mix.knee.value = 8;
+      mix.ratio.value = 8;
+      mix.attack.value = .002;
+      mix.release.value = .17;
+      mix.connect(audio.destination);
+    }
+    error.hidden = true;
+    if (audio.state !== 'running') audio.resume().catch(() => { error.hidden = false; });
+    return true;
+  } catch {
+    error.hidden = false;
+    return false;
+  }
+}
+
+// Frequency ratio, amplitude, decay time in seconds. Organ pipes sustain.
+const timbres = {
+  piano: [[1,1,1.05],[2.001,.49,.59],[3.004,.26,.38],[4.01,.12,.19],[6.02,.08,.08]],
+  guitar:[[1,1,.65],[2,.36,.33],[3,.54,.27],[5,.32,.13],[7,.16,.08],[9,.13,.035]],
+  xylo:  [[1,1,.32],[3.99,.43,.09],[9.2,.19,.04]],
+  organ: [[.5,.44,0],[1,1,0],[2,.4,0],[3,.17,0],[4,.09,0]]
+};
+function play(midi) {
+  if (!enableAudio()) return null;
+  try {
+    // Limit release tails when several fingers sweep the board at once.
+    if (voices.size >= 24) {
+      const oldest = [...voices].find(v => v.released);
+      if (oldest) {
+        release(oldest,true);
+        voices.delete(oldest);
+      }
+    }
+    const now = audio.currentTime, hz = 440 * 2 ** ((midi-69)/12);
+    const gate = audio.createGain(), oscillators = [];
+    const voice = {gate,oscillators,start:now,kind:sound};
+    gate.connect(mix);
+    voices.add(voice);
+    const attack = sound === 'organ' ? .022 : .004;
+    for (const [ratio,level,decay] of timbres[sound]) {
+      const osc = audio.createOscillator(), amp = audio.createGain();
+      osc.frequency.value = hz * ratio;
+      amp.gain.setValueAtTime(0,now);
+      amp.gain.linearRampToValueAtTime(level * .115,now + attack);
+      if (decay) amp.gain.setTargetAtTime(0,now + attack,decay);
+      osc.connect(amp);
+      amp.connect(gate);
+      oscillators.push(osc);
+      osc.start(now);
+      if (decay) osc.stop(now + 6);
+    }
+    oscillators[0].onended = () => {gate.disconnect(); voices.delete(voice);};
+    return voice;
+  } catch {
+    error.hidden = false;
+    return null;
+  }
+}
+function release(voice, immediate = false) {
+  if (!voice || !voices.has(voice)) return;
+  voice.released = true;
+  const now = audio.currentTime;
+  const t = immediate ? now : Math.max(now,voice.start + .075);
+  const tail = immediate ? .004 : voice.kind === 'organ' ? .024 : .075;
+  voice.gate.gain.cancelScheduledValues(now);
+  voice.gate.gain.setTargetAtTime(0,t,tail);
+  for (const osc of voice.oscillators) osc.stop(t + 6*tail);
+}
+// Leave a short rainbow behind a glissando, independent of the sound envelope.
+function highlight(midi, on, voice) {
+  // Middle C is reachable from either row. Both copies represent one note.
+  board.querySelectorAll('[data-midi="'+midi+'"]').forEach(key => {
+    clearTimeout(key.fade);
+    clearTimeout(key.decay);
+    key.classList.toggle('sounding',!!voice);
+    key.classList.toggle('down',on);
+    if (on) {
+      key.classList.add('lit');
+      // After six decay constants the fundamental is down by 52 dB.
+      // Organ sustains until release. Other oscillators stop at 6 s.
+      const decay = voice && timbres[voice.kind][0][2];
+      if (decay) key.decay = setTimeout(() => key.classList.remove('sounding'),1000 * Math.min(6,6*decay));
+    } else key.fade = setTimeout(() => key.classList.remove('lit'),1800);
+  });
+}
+function changeNote(id, key) {
+  const previous = fingers.get(id);
+  if (previous === key) return;
+  if (previous) {
+    const midi = previous.dataset.midi, note = held.get(midi);
+    if (--note.count === 0) {
+      release(note.voice);
+      held.delete(midi);
+      highlight(midi,false);
+    }
+  }
+  fingers.set(id,key);
+  if (!key) return;
+  const midi = key.dataset.midi;
+  if (!held.has(midi)) {
+    const voice = play(Number(midi));
+    highlight(midi,true,voice);
+    held.set(midi,{voice,count:0});
+  }
+  held.get(midi).count++;
+}
+function lift(id) {
+  if (!fingers.has(id)) return;
+  changeNote(id,null);
+  fingers.delete(id);
+}
+function clearNotes() {
+  fingers.clear();
+  held.clear();
+  voices.forEach(v => release(v,true));
+  board.querySelectorAll('.lit').forEach(key => {
+    clearTimeout(key.fade);
+    clearTimeout(key.decay);
+    key.classList.remove('lit','down','sounding');
+  });
+}
+function tryInstrument(button) {
+  sound = button.dataset.sound;
+  instruments.forEach(b => b.setAttribute('aria-pressed',String(b === button)));
+  if (!held.size) {
+    const voice = play(60);
+    button.classList.add('demo');
+    clearTimeout(button.flash);
+    button.flash = setTimeout(() => button.classList.remove('demo'),380);
+    if (voice) setTimeout(() => release(voice),250);
+  }
+}
+instruments.forEach(button => button.addEventListener('click',() => tryInstrument(button)));
+
+board.addEventListener('pointerdown', e => {
+  const key = e.target.closest('.key');
+  if (!key || e.button !== 0) return;
+  e.preventDefault();
+  board.setPointerCapture(e.pointerId);
+  changeNote(e.pointerId,key);
+});
+board.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const {clientX:x,clientY:y} = e;
+  const next = document.elementFromPoint(x,y)?.closest('.key') || null;
+  const previous = fingers.get(e.pointerId);
+  if (previous && next && previous !== next) {
+    // Require a small movement past the shared edge, even onto a raised black key.
+    const r = (next.classList.contains('black') ? next : previous).getBoundingClientRect();
+    const inset = Math.min(x-r.left,r.right-x,y-r.top,r.bottom-y);
+    if (Math.abs(inset) < 4) return;
+  }
+  changeNote(e.pointerId,next);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  board.addEventListener(type,e => lift(e.pointerId));
+}
+// Keyboard and accessibility activation, without replaying compatibility clicks.
+board.addEventListener('click',e => {
+  const key = e.target.closest('.key');
+  if (e.detail !== 0 || !key) return;
+  const id = Symbol();
+  changeNote(id,key);
+  setTimeout(() => lift(id),350);
+});
+document.addEventListener('touchend',() => {
+  if (audio && audio.state !== 'running') enableAudio();
+},{passive:true});
+for (const type of ['touchmove','gesturestart','gesturechange','dblclick','selectstart','contextmenu','dragstart']) {
+  document.addEventListener(type,e => { if (e.cancelable) e.preventDefault(); },{passive:false,capture:true});
+}
+window.addEventListener('blur',clearNotes);
+window.addEventListener('pagehide',clearNotes);
+document.addEventListener('visibilitychange',() => { if (document.hidden) clearNotes(); });
+if (wide.addEventListener) wide.addEventListener('change',layout);
+else wide.addListener(layout);
+layout();
+</script>
+</body>
+</html>
