@@ -286,7 +286,7 @@ async function interactions(browser,type,options){
         for(const [tone,channels] of [['soft',1],['piano',1],['piano',2]]){
           const off=new OfflineAudioContext(channels,rate*6,rate);
           audio={destination:off.destination, currentTime:0, resume:()=>Promise.resolve(),
-            createGain:()=>off.createGain(),createOscillator:()=>off.createOscillator(),
+            createGain:()=>off.createGain(),createWaveShaper:()=>off.createWaveShaper(),createOscillator:()=>off.createOscillator(),
             createBuffer:(...args)=>off.createBuffer(...args),createBufferSource:()=>off.createBufferSource()};
           $('timbre').value=tone;
           $('volume').value=70;
@@ -330,6 +330,36 @@ async function interactions(browser,type,options){
       fs.writeFileSync(out+'/'+tone+'.s16le', Buffer.from(pcm,'base64'));
     }
     console.log('PASS rendered both timbres, 24000 Hz mono + stereo piano');
+  });
+  await check('twelve loud notes without clipping',async()=>{
+    const result=await read(async()=>{
+      // Same bank, levels and start times, once straight to output and once protected.
+      const peaks=[];
+      for(const protectedOutput of [false,true]){
+        const off=new OfflineAudioContext(2,48000,48000);
+        const sink=protectedOutput?outputFor(off):off.destination;
+        for(let m=91;m<103;m++){
+          const {source,gain,end}=pianoVoice(off,m,0,.98,.56);
+          source.connect(gain);gain.connect(sink);source.start(0);source.stop(end);
+        }
+        const buffer=await off.startRendering();
+        let peak=0;
+        for(let ch=0;ch<2;ch++)for(const v of buffer.getChannelData(ch))peak=Math.max(peak,Math.abs(v));
+        peaks.push(peak);
+      }
+      return peaks;
+    });
+    console.log('PIANO PEAKS',result);
+    assert.ok(result[0]>1&&result[1]>.75&&result[1]<.97);
+    await tab('free');await press('freePlayMode');
+    await p.locator('#freePlayMode').focus();
+    for(const letter of 'awsedftgyhuj')await p.keyboard.press(letter);
+    assert.equal(await read(()=>voices.size),12);
+    await p.keyboard.press('j');
+    assert.equal(await read(()=>voices.size),12);
+    await p.keyboard.press('k');
+    assert.equal(await read(()=>voices.size),12);
+    await press('stop');
   });
   await check('transient key colour with permanent colours off',async()=>{
     await p.goto(music);
@@ -392,7 +422,14 @@ async function interactions(browser,type,options){
     const q=await ctx.newPage();monitor(q);
     await q.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined});
     for(const url of [music,guitar]){
-      await q.goto(url);await click(q,url===music?'playChord':'playNotes');
+      await q.goto(url);
+      if(url===music){
+        await section(q,'settings');
+        await q.locator('#volume').focus();await q.keyboard.press('End');
+        assert.equal(await q.evaluate(()=>+$('volume').value),100);
+        await section(q,'lab');
+      }
+      await click(q,url===music?'playChord':'playNotes');
       assert.ok(await q.innerText(url===music?'#soundStatus':'#audioStatus'));
     }
     await q.close();
