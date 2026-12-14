@@ -1,0 +1,52 @@
+name: Chromatic QA
+on:
+  push:
+    branches: [fix/independent-qa-review]
+    paths: ['**.html', '**.cjs', '.github/workflows/qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit, mobile]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          mkdir original
+          git archive 33f04747a794eb84ae9f2822bce9cddcf795152a | tar -x -C original
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
+          npm install --no-save playwright@1.56.1
+          case "${{ matrix.browser }}" in
+            firefox) npx playwright install --with-deps firefox ;;
+            webkit|mobile) npx playwright install --with-deps webkit ;;
+          esac
+      - run: node browser-qa.cjs ${{ matrix.browser }} original before
+      - if: always() && hashFiles('regression.cjs') != ''
+        run: node browser-qa.cjs ${{ matrix.browser }} . after
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ matrix.browser }}
+          path: evidence
+          retention-days: 30
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --check chromatic-qa.cjs && node chromatic-qa.cjs && node regression.cjs
