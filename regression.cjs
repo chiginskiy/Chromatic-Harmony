@@ -205,12 +205,12 @@ test('Embedded piano bank, tuning, decay and cache',()=>{
   });
   const ctx={
     createBuffer(ch,n,sr){
-      assert.equal(ch,1);assert.equal(sr,24000);
-      const data=new Float32Array(n);
-      return {duration:n/sr,getChannelData:()=>data};
+      assert.equal(ch,2);assert.equal(sr,24000);
+      const data=[new Float32Array(n),new Float32Array(n)];
+      return {duration:n/sr,getChannelData:i=>data[i]};
     },
     createBufferSource:()=>({playbackRate:{}}),
-    createGain:()=>({gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}}})
+    createGain:()=>({gain:{setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}}})
   };
   const references=JSON.parse(bank);
   for(let m=36;m<=107;m++){
@@ -218,13 +218,37 @@ test('Embedded piano bank, tuning, decay and cache',()=>{
     const anchor=Math.min(105,Math.round(m/3)*3);
     assert.ok(Math.abs(source.playbackRate.value*references[anchor][0]-440*2**((m-69)/12))<1e-8);
     assert.ok(end>2&&end<=3.4);
-    const data=source.buffer.getChannelData(0);
     const rms=a=>Math.sqrt(a.reduce((s,n)=>s+n*n,0)/a.length);
-    assert.ok(rms(data.slice(0,6000))>.06);
-    assert.ok(rms(data.slice(-2400))<.01);
-    assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<.95));
+    const [left,right]=[0,1].map(i=>source.buffer.getChannelData(i));
+    for(const data of [left,right]){
+      assert.ok(rms(data.slice(0,6000))>.06);
+      assert.ok(rms(data.slice(-2400))<.01);
+      assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<.95));
+    }
+    const mono=left.slice(0,6000).map((v,i)=>(v+right[i])/2);
+    const stereo=Math.hypot(rms(left.slice(0,6000)),rms(right.slice(0,6000)))/Math.SQRT2;
+    assert.ok(rms(mono)>.70*stereo);
+    if(m===anchor){
+      const pcm=Buffer.from(references[m][1],'base64');
+      assert.equal(left.length*4,pcm.length);
+      for(let i=0;i<left.length;i++){
+        assert.equal(left[i],pcm.readInt16LE(4*i)/32768);
+        assert.equal(right[i],pcm.readInt16LE(4*i+2)/32768);
+      }
+    }
   }
   assert.equal(pianoCache.size,24);
   return '72 pitches, 24 decoded samples';
+});
+test('Transient colours and stored display mode',()=>{
+  const storage=new Map();
+  load(file2,storage)(`
+    $('allColors').checked=false;
+    $('allColors').onchange();
+    for(let i=0;i<12;i++){
+      check($('freeKeys').innerHTML.includes('--note-bg:'+colors[i]+';--note-ink:'+ink(colors[i])+';'));
+    }
+  `);
+  assert.equal(load(file2,storage)("$('allColors').checked"),false);
 });
 console.log({passed});

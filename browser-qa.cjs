@@ -283,8 +283,8 @@ async function interactions(browser,type,options){
       const real=audio,rate=24000;
       const result=[];
       try{
-        for(const tone of ['soft','piano']){
-          const off=new OfflineAudioContext(1,rate*6,rate);
+        for(const [tone,channels] of [['soft',1],['piano',1],['piano',2]]){
+          const off=new OfflineAudioContext(channels,rate*6,rate);
           audio={destination:off.destination, currentTime:0, resume:()=>Promise.resolve(),
             createGain:()=>off.createGain(),createOscillator:()=>off.createOscillator(),
             createBuffer:(...args)=>off.createBuffer(...args),createBufferSource:()=>off.createBufferSource()};
@@ -292,7 +292,25 @@ async function interactions(browser,type,options){
           $('volume').value=70;
           const groups=[[48],[55],[60],[64],[67],[64],[48,55,60,64,67],[],[],[48,55,60,63,67]];
           sound([],'block',.46,null,groups.map(ch=>ch.map(n=>noteOf(n))));
-          const data=(await off.startRendering()).getChannelData(0);
+          const rendered=await off.startRendering();
+          const data=rendered.getChannelData(0);
+          if(channels===2){
+            const right=rendered.getChannelData(1);
+            let peak=0,energy=0,difference=0,pcm='';
+            for(let i=0;i<data.length;i++){
+              difference+=Math.abs(data[i]-right[i]);
+              for(const x of [data[i],right[i]]){
+                peak=Math.max(peak,Math.abs(x));
+                energy+=x*x;
+                const y=Math.round(x*32767);
+                pcm+=String.fromCharCode(y&255,(y>>8)&255);
+              }
+            }
+            if(!(difference>1))throw Error('Missing stereo separation');
+            result.push({tone:'stereo',peak,rms:Math.sqrt(energy/(2*data.length)),pcm:btoa(pcm)});
+            stop();
+            continue;
+          }
           let peak=0,energy=0,pcm='';
           for(const x of data){
             peak=Math.max(peak,Math.abs(x));
@@ -311,7 +329,64 @@ async function interactions(browser,type,options){
       assert.ok(peak>.02&&peak<1&&rms>.002);
       fs.writeFileSync(out+'/'+tone+'.s16le', Buffer.from(pcm,'base64'));
     }
-    console.log('PASS rendered both timbres, 24000 Hz mono');
+    console.log('PASS rendered both timbres, 24000 Hz mono + stereo piano');
+  });
+  await check('transient key colour with permanent colours off',async()=>{
+    await p.goto(music);
+    await tab('settings');
+    await choose('notation','ru');
+    await choose('timbre','piano');
+    await press('resetColors');
+    if(!await read(()=>document.body.classList.contains('dark')))await press('theme');
+    await tab('free');
+    await press('freePlayMode');
+    await choose('octave',48);
+    if(await read(()=>$('allColors').checked))await press('allColors');
+    const key=m=>p.locator('#freeKeys [data-midi="'+m+'"]');
+    const bg=m=>key(m).evaluate(e=>getComputedStyle(e).backgroundColor);
+    const waitForColour=m=>p.waitForFunction(m=>{
+      const k=document.querySelector('#freeKeys [data-midi="'+m+'"].sounding');
+      const c=document.querySelector('#freeCircle [data-tone="'+(m%12)+'"].sounding');
+      return k&&c&&getComputedStyle(k).backgroundColor===getComputedStyle(c).fill;
+    },m);
+    assert.equal(await bg(48),'rgb(255, 255, 255)');
+    assert.equal(await bg(49),'rgb(48, 50, 56)');
+    for(const m of [48,49]){
+      if(mobile)await key(m).tap();else await key(m).click();
+      await waitForColour(m);
+      assert.equal(await key(m).getAttribute('aria-pressed'),'false');
+      await p.waitForFunction(()=>!document.querySelector('#freeKeys .sounding'));
+    }
+    assert.equal(await bg(48),'rgb(255, 255, 255)');
+    assert.equal(await bg(49),'rgb(48, 50, 56)');
+    await press('freePlayMode');
+    await p.locator('#freePlayMode').focus();
+    await key(60).evaluate(k=>k.parentElement.parentElement.scrollLeft=k.offsetLeft);
+    for(const letter of ['a','d','g'])await p.keyboard.press(letter);
+    for(const m of [60,64,67])await waitForColour(m);
+    await p.locator('#freeKeys').screenshot({path:out+'/keys-play.png'});
+    await press('stop');
+    assert.equal(await bg(60),'rgb(255, 255, 255)');
+    assert.deepEqual(await held(),[]);
+    await tab('settings');
+    await p.locator('[data-color="1"]').evaluate(e=>{e.value='#6020ac';e.dispatchEvent(new Event('change'))});
+    await p.locator('#volume').focus();await p.keyboard.press('Home');
+    await tab('free');
+    await p.locator('#freePlayMode').focus();await p.keyboard.press('w');
+    await waitForColour(61);
+    assert.equal(await bg(61),'rgb(96, 32, 172)');
+    assert.equal(await key(61).evaluate(k=>getComputedStyle(k).color),'rgb(255, 255, 255)');
+    assert.equal(await read(()=>voices.size),0);
+    await p.reload();await tab('free');
+    assert.equal(await read(()=>$('allColors').checked),false);
+    await press('freeSelectMode');
+    if(mobile)await key(49).tap();else await key(49).click();
+    assert.equal(await bg(49),'rgb(96, 32, 172)');
+    await press('freePlayMode');await press('stop');
+    assert.deepEqual(await held(),[49]);
+    assert.equal(await bg(49),'rgb(96, 32, 172)');
+    await press('allColors');
+    assert.equal(await bg(48),'rgb(229, 57, 53)');
   });
   await check('audio denied',async()=>{
     const q=await ctx.newPage();monitor(q);
