@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#303135">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
-<title>Радужные клавиши · Chromatic Harmony</title>
+<title>До = 1 · Радужные клавиши</title>
 <style>
 :root {
   --edge:clamp(6px,1.8vmin,17px);
@@ -83,7 +83,7 @@ button {
 }
 .face b {position:relative; font:inherit}
 .face:before,.face:after {content:""; position:absolute; pointer-events:none}
-.key:not(.black):not(.lit) .face:after {
+[data-labels=dots] .key:not(.black):not(.lit) .face:after {
   width:clamp(7px,2vmin,14px); aspect-ratio:1; bottom:clamp(13px,2.4vh,30px);
   border-radius:50%; background:var(--paint); box-shadow:0 0 0 1px #23242a24;
 }
@@ -142,9 +142,36 @@ button {
   @keyframes vibrate {50%{transform:translateX(1.5px)}}
   @keyframes strike {40%{transform:rotate(-18deg)}}
 }
+
+/* Degree numbers are relative to C in both octaves. */
+.number {display:none}
+body:not([data-labels=dots]) .key:not(.black) .face {
+  flex-direction:column; justify-content:flex-end; align-items:center;
+  gap:clamp(4px,.9vmin,9px); padding-bottom:clamp(11px,2.1vmin,22px);
+}
+body:not([data-labels=dots]) .number {
+  display:flex; position:relative; align-items:center; justify-content:center;
+  width:1.35em; height:1.35em; border-radius:.34em; font-weight:800;
+  font-size:clamp(14px,3.8vmin,25px); line-height:1; font-variant-numeric:tabular-nums;
+  letter-spacing:0; color:var(--print);
+}
+body[data-labels=tiles] .number,body:not([data-labels=dots]) .lit .number {
+  color:var(--ink); background:var(--paint);
+}
+body[data-labels=octaves] .number {margin-top:5px}
+body[data-labels=octaves] .number:not([data-octave="0"]):before {
+  content:""; position:absolute; width:max(3px,.2em); aspect-ratio:1;
+  background:currentColor; border-radius:50%; top:-.16em;
+}
+body[data-labels=octaves] .number[data-octave="2"]:before {box-shadow:0 -.26em currentColor}
+body[data-labels=octaves] .lit .number {box-shadow:0 -.48em var(--paint)}
+@media (orientation:landscape) and (max-height:360px) {
+  body:not([data-labels=dots]) .key:not(.black) .face {gap:3px; padding-bottom:10px}
+  body[data-labels=octaves] .number {margin-top:6px}
+}
 </style>
 </head>
-<body>
+<body data-labels="numbers">
 <main aria-label="Радужные клавиши">
   <div class="instruments" role="group" aria-label="Инструмент">
     <button class="instrument" data-sound="piano" aria-pressed="true">
@@ -183,6 +210,8 @@ button {
 const colors = ['#e53935','#f06427','#f28b23','#f4bb24','#ebd52d','#4dae53',
                 '#20a99a','#48bce7','#426cce','#35439c','#6551a7','#b64f96'];
 const names = ['До','До♯','Ре','Ми♭','Ми','Фа','Фа♯','Соль','Ля♭','Ля','Си♭','Си'];
+const degrees = [1,0,2,0,3,4,0,5,0,6,0,7];
+const inks = ['#c52e2a','#ae5000','#896900','#237438','#066f96','#35439c','#a03080'];
 const board = document.querySelector('#keys');
 const instruments = [...document.querySelectorAll('.instrument')];
 const error = document.querySelector('#error');
@@ -241,7 +270,16 @@ function octaveRow(start, count) {
     if (!black) {
       const text = document.createElement('b');
       text.textContent = label;
-      face.appendChild(text);
+      const n = degrees[pitch];
+      const digit = document.createElement('span');
+      digit.setAttribute('aria-hidden','true');
+      digit.className = 'number';
+      digit.textContent = n;
+      digit.dataset.octave = Math.floor((midi-60)/12);
+      digit.style.setProperty('--print',inks[n-1]);
+      face.append(text,digit);
+      key.dataset.name = key.getAttribute('aria-label');
+      if (document.body.dataset.labels !== 'dots') key.setAttribute('aria-label',key.dataset.name + ', ступень ' + n);
       index++;
     }
     row.appendChild(key);
