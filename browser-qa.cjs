@@ -105,7 +105,8 @@ async function run(){
   console.log(engine,b.version(),stage);
   try {
     for(const width of mobile?[360,390,768]:[360,390,768,1366,1920]){
-      const ctx=await b.newContext({offline:true,viewport:{width,height:900},isMobile:mobile,hasTouch:mobile,locale:'ru-RU'});
+      const ctx=await b.newContext({offline:type!==webkit,viewport:{width,height:900},isMobile:mobile,hasTouch:mobile,locale:'ru-RU'});
+      await ctx.route(/^https?:/i, route=>route.abort());
       const p=await ctx.newPage(); monitor(p);
       try{await gallery(p,width)}catch(e){errors.push(String(e));console.error(e)}
       await ctx.close();
@@ -119,3 +120,147 @@ async function run(){
   assert.deepEqual(errors,[]);
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
+
+async function interactions(browser,type,options){
+  const settings={offline:type!==webkit,viewport:{width:mobile?390:1366,height:900},isMobile:mobile,hasTouch:mobile,locale:'ru-RU'};
+  const ctx=await browser.newContext(settings);
+  await ctx.route(/^https?:/i,route=>route.abort());
+  const p=await ctx.newPage(); monitor(p);
+  const press=id=>click(p,id),choose=(id,v)=>select(p,id,v),tab=id=>section(p,id);
+  const read=fn=>p.evaluate(fn);
+  const held=()=>p.locator('#freeKeys [aria-pressed=true]').evaluateAll(keys=>keys.map(k=>+k.dataset.midi));
+  const check=async (name,fn)=>{
+    try{await fn();console.log('PASS',name)}
+    catch(e){errors.push(name+' '+String(e));console.error('FAIL',name,e)}
+  };
+  await check('guitar',async()=>{
+    await p.goto(guitar);
+    await press('clearNotes');
+    for(const n of [0,4,7])await p.locator('[data-note="'+n+'"]').click();
+    await choose('bass',4);
+    await press('playNotes');
+    await p.locator('#analysisResult .primary').click();
+    assert.equal(await p.inputValue('#findBass'),'4');
+    for(const bass of [4,7,0,2,'root','any']){
+      await choose('findBass',bass);
+      const pitches=await p.locator('.shape').evaluateAll(cards=>cards.map(c=>Math.min(...c.innerText.split(' ').map((f,i)=>f==='x'?Infinity:+f+[40,45,50,55,59,64][i]))%12));
+      assert.ok(pitches.length && (bass==='any'||pitches.every(pc=>pc===(bass==='root'?0:bass))));
+    }
+    await choose('root',3);await choose('quality',18);await choose('range',5);await choose('findBass','root');
+    assert.equal(await p.locator('.shape').count(),0);
+    await choose('root',0);await choose('quality',0);
+    assert.equal(await p.locator('#findBoard .root,#findBoard .target').count(),11);
+    await press('playChord');await p.locator('[data-shape="0"]').click();await press('stop');
+    assert.equal(await read(()=>playing.size),0);
+    await press('tabAnalyze');await press('clearBoard');
+    for(const [i,f] of [-1,3,5,5,5,3].entries())if(f>=0)await p.locator('[data-pos="'+i+'-'+f+'"]').click();
+    assert.equal(await p.locator('#analysisResult .big').innerText(),'C');
+    await p.locator('[data-pos="4-4"]').focus();await p.keyboard.press('Enter');
+    assert.equal(await read(()=>document.activeElement.dataset.pos),'4-4');
+    assert.equal(await p.locator('#analysisResult .big').innerText(),'Cm');
+    await press('playBoard');await press('tabFind');
+    assert.equal(await read(()=>playing.size),0);
+    assert.equal(await p.innerText('#audioStatus'),'');
+  });
+  await check('lab and free',async()=>{
+    await p.goto(music);
+    await press('compare');await press('playChord');await press('arp');
+    await p.waitForFunction(()=>audio?.state==='running'&&voices.size>0);
+    await press('stop');assert.equal(await read(()=>voices.size),0);
+    await p.locator('#labKeys [data-midi="60"]').click();
+    await choose('root','B');await choose('quality','9');await choose('bass','C');await press('toFree');
+    assert.deepEqual(await held(),[48,71,75,78,81,85]);
+    await press('playFree');await p.locator('[data-remove="48"]').click();
+    assert.deepEqual(await held(),[71,75,78,81,85]);
+    await press('clearFree');await choose('octave',48);
+    const key=p.locator('#freeKeys [data-midi="48"]');
+    if(mobile)await key.tap();else await key.click();
+    await choose('octave',60);assert.deepEqual(await held(),[48]);
+    await key.focus();await p.keyboard.press('Space');assert.deepEqual(await held(),[]);
+    await choose('octave',48);await press('freeSelectMode');
+    await p.locator('#freeSelectMode').focus();
+    await p.keyboard.press('a');await p.keyboard.press('d');await p.keyboard.press('g');
+    assert.deepEqual(await held(),[60,64,67]);
+    await p.locator('#octave').focus();await p.keyboard.press('a');assert.deepEqual(await held(),[60,64,67]);
+    await p.keyboard.press('Tab');assert.equal(await read(()=>document.activeElement.id),'allColors');
+    await press('allColors');await press('freePlayMode');await press('demo');
+    await p.waitForFunction(()=>document.querySelector('#freeKeys .sounding')&&document.querySelector('#freeCircle .sounding'));
+    assert.deepEqual(await held(),[60,64,67]);await press('stop');
+    assert.equal(await p.locator('.sounding').count(),0);
+    await p.locator('[data-match-root="C"][data-match-type="maj"]').click();
+    assert.equal(await p.innerText('#chordTitle'),'C');
+    await tab('learn');await p.locator('[data-type="slash"]').click();assert.equal(await p.innerText('#chordTitle'),'C/G');
+  });
+  await check('fifths and scales',async()=>{
+    await p.goto(music);await tab('scale');
+    for(const n of ['C♯','D♭','C♭','B','G♭','F♯']){
+      await choose('keySelect',n);
+      for(const mode of ['major','minor']){
+        const sel=p.locator('[data-key="'+n+'"][data-mode="'+mode+'"]');
+        await sel.click();await sel.press('Enter');
+        assert.equal(await p.inputValue('#keySelect'),n);
+        assert.equal(await p.inputValue('#mode'),mode);
+        assert.equal(await sel.getAttribute('aria-pressed'),'true');
+        assert.equal(await read(()=>document.activeElement.dataset.key),n);
+      }
+    }
+    await choose('mode','harmonic');
+    await press('playScale');await press('playCadence');
+    for(let i=0;i<7;i++)await p.locator('[data-degree="'+i+'"]').click();
+    await p.locator('#scaleKeys .key').first().click();
+    for(const seq of ['0,4,5,3','1,4,0','0,5,3,4','0,3,4,0']){await choose('progression',seq);await press('playProg')}
+    await tab('ear');assert.equal(await read(()=>voices.size),0);
+  });
+  await check('six exercises',async()=>{
+    await p.goto(music);await tab('ear');await choose('earRoot','fixed');await choose('earStyle','arp');
+    const start=await read(()=>stat.total);
+    for(const ex of ['triad','triad4','seventh','all','interval','note']){
+      await choose('exercise',ex);await press('newQuestion');
+      assert.ok(await p.isHidden('#earResult'));
+      await press('repeat');await press('reference');
+      const answer=await read(()=>question.correct);
+      await p.locator('[data-answer="'+answer+'"]').click();assert.ok(await p.isVisible('#earResult'));
+      await press('hearResult');await press('newQuestion');await press('reveal');
+    }
+    assert.equal(await read(()=>stat.total),start+6);
+    await tab('settings');await press('resetStats');assert.equal(await read(()=>stat.total),0);
+    await press('resetColors');await choose('notation','de');await press('testSound');await press('stop');
+    assert.equal(await p.innerText('#soundStatus'),'');
+  });
+  await check('audio denied',async()=>{
+    const q=await ctx.newPage();monitor(q);
+    await q.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined});
+    for(const url of [music,guitar]){
+      await q.goto(url);await click(q,url===music?'playChord':'playNotes');
+      assert.ok(await q.innerText(url===music?'#soundStatus':'#audioStatus'));
+    }
+    await q.close();
+  });
+  await ctx.close();
+  await check('persistent profile restart',async()=>{
+    const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'harmony-'));
+    for(const second of [false,true]){
+      const profile=await type.launchPersistentContext(dir,{...options,...settings});
+      try{
+        await profile.route(/^https?:/i,route=>route.abort());
+        const page=await profile.newPage();monitor(page);await page.goto(music);
+        if(!second){
+          await section(page,'ear');await click(page,'newQuestion');await page.locator('[data-answer]').first().click();
+          await section(page,'settings');await click(page,'theme');await select(page,'timbre','organ');
+          await page.locator('#tempo').fill('119');await page.keyboard.press('Tab');
+          await page.locator('#volume').focus();await page.keyboard.press('Home');
+          await page.locator('[data-color="6"]').evaluate(el=>{el.value='#ffffff';el.dispatchEvent(new Event('change'))});
+          assert.equal(await page.innerText('#storageNotice'),'');
+        }else{
+          const state=await page.evaluate(()=>[stat.total,colors[6],prefs.timbre,prefs.tempo,prefs.volume,prefs.dark]);
+          console.log('RESTART',state);
+          assert.deepEqual(state,[1,'#ffffff','organ',119,0,true]);
+          await section(page,'free');
+          const contrast=await page.locator('#freeKeys [data-midi="54"]').evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color]);
+          assert.deepEqual(contrast,['rgb(255, 255, 255)','rgb(0, 0, 0)']);
+        }
+      }finally{await profile.close()}
+    }
+    fs.rmSync(dir,{recursive:true,force:true});
+  });
+}
