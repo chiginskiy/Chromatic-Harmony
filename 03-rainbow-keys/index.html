@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ea5350">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Радужные клавиши · Chromatic Harmony</title>
+<style>
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  touch-action:none;
+}
+html,body {
+  margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none;
+  background:#df4544; color:#27263f;
+  font:700 16px/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+body { position:fixed; inset:0; height:100dvh; }
+main {
+  --edge:clamp(7px,2.1vmin,18px);
+  position:absolute; inset:0; margin:auto; max-width:1450px;
+  padding:var(--edge);
+  padding-top:calc(var(--edge) + env(safe-area-inset-top,0px));
+  padding-right:calc(var(--edge) + env(safe-area-inset-right,0px));
+  padding-bottom:calc(var(--edge) + env(safe-area-inset-bottom,0px));
+  padding-left:calc(var(--edge) + env(safe-area-inset-left,0px));
+  display:flex; flex-direction:column;
+  background:linear-gradient(165deg,#ff7863,#f05350 45%,#da393e);
+  box-shadow:inset 0 3px 1px #ffffff42,inset 0 -4px 1px #851c363d;
+}
+button {
+  font:inherit; border:0; margin:0; padding:0; color:inherit; cursor:pointer;
+  -webkit-appearance:none; appearance:none; position:relative;
+}
+button:focus-visible { outline:3px solid #2299ff; outline-offset:-4px; }
+.instruments {
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(5px,1.8vmin,16px); flex:none;
+  height:clamp(64px,18%,128px); padding:0 0 calc(var(--edge) + 5px);
+}
+.instrument {
+  height:100%; min-width:0; max-width:164px; flex:1;
+  background:linear-gradient(#fffdf4,#ffebd4); border-radius:clamp(12px,4vmin,24px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:3px; padding:5px 0 7px;
+  font-size:clamp(12px,3.55vw,19px); letter-spacing:-.03em;
+  box-shadow:inset 0 2px 0 #fff,0 4px #edba9a,0 6px 0 #ac2d38,0 8px 8px #98113242;
+}
+.instrument[aria-pressed=true] {
+  background:linear-gradient(#ffdf56,#ffc233); transform:translateY(3px);
+  box-shadow:inset 0 3px 4px #e78d23,0 2px #e78d23,0 0 0 3px #a92c36;
+}
+.instrument svg { width:82%; max-width:110px; height:100%; min-height:0; pointer-events:none; }
+.speaker {
+  display:none; width:min(11vw,150px); height:72%; margin:0 1.5vw;
+  background:radial-gradient(circle,#922236 0 2px,#ff9980 2.5px,transparent 3.5px) center / 10px 10px;
+  border-radius:50%; opacity:.85;
+}
+#keys {
+  flex:1; min-height:0; display:grid; grid-template-rows:1fr 1fr;
+  gap:calc(var(--edge) + 2px);
+}
+.row {
+  position:relative; border:4px solid #272337; background:#272337; border-radius:13px;
+  box-shadow:0 2px 1px #ff9a86,0 -2px 1px #aa2838; overflow:hidden;
+}
+.key {
+  position:absolute; top:0; height:100%; width:calc(100% / var(--count)); left:var(--left);
+  display:flex; align-items:flex-end; justify-content:center;
+  padding-bottom:clamp(15px,4.6vh,46px);
+  background:linear-gradient(#ded9dd,#fffdf9 12%,#fffefa 80%,#fff9ef);
+  color:#38354a; border-radius:3px 3px 9px 9px;
+  font-size:clamp(13px,3.7vw,21px); letter-spacing:-.045em;
+  box-shadow:inset 0 -7px #d4ced1,inset 0 -9px #f4eeeb,inset 0 8px 8px #27233720;
+}
+.key::after {
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  box-shadow:inset 0 0 0 1px #282338;
+}
+.black {
+  z-index:1; height:48%; width:calc(77% / var(--count)); transform:translateX(-50%);
+  background:linear-gradient(95deg,#302e44,#201f31 75%); color:white;
+  box-shadow:inset 0 -9px #12101e,0 5px 4px #211d343d; border-radius:0 0 8px 8px;
+}
+.black::before {
+  content:""; position:absolute; inset:0 3px 10px; border-radius:0 0 5px 5px;
+  background:linear-gradient(#242235,#444357); box-shadow:0 1px 0 #888799,inset 1px 0 #ffffff22;
+}
+.key.lit {
+  background:var(--paint); color:var(--ink);
+}
+.key.down {
+  padding-bottom:clamp(12px,4.1vh,43px);
+  box-shadow:inset 0 -4px #20153540,inset 0 7px 8px #20153530;
+}
+.black.lit::before { background:linear-gradient(transparent,#ffffff26); }
+.key.down::after {border-bottom:5px solid currentColor;}
+#error {
+  position:absolute; inset:auto 5% 10%; z-index:5; text-align:center;
+  border-radius:12px; background:#fff; padding:12px; pointer-events:none;
+}
+@media(min-width:630px) and (orientation:landscape) {
+  #keys {grid-template-rows:1fr}
+  .instruments {height:clamp(68px,26%,140px)}
+  .speaker {display:block}
+  .instrument {flex-direction:row; padding:4px; gap:0; font-size:clamp(13px,1.94vw,19px)}
+  .instrument svg {width:42%}
+  .key {font-size:clamp(13px,1.88vw,23px)}
+  .black {width:calc(72% / var(--count)); height:52%}
+}
+@media(max-height:500px) {
+  .instruments {height:clamp(60px,26%,94px)}
+  .speaker {width:9vw; margin:0 .7vw}
+  .key {padding-bottom:6vh}
+  .key.down {padding-bottom:calc(6vh - 3px)}
+}
+@media(max-width:740px) and (orientation:landscape) {
+  .speaker {display:none}
+}
+@media(max-width:629px) and (orientation:landscape) {
+  .instrument svg {width:45%}
+  .instrument {flex-direction:row; font-size:12px}
+  .key {font-size:15px; padding-bottom:12px}
+  .key.down {padding-bottom:9px}
+}
+</style>
+</head>
+<body>
+<main aria-label="Радужные клавиши">
+  <div class="instruments" role="group" aria-label="Инструмент">
+    <i class="speaker" aria-hidden="true"></i>
+    <button class="instrument" data-sound="piano" aria-pressed="true">
+      <svg viewBox="0 0 80 64" aria-hidden="true" fill="#35344c">
+        <rect x="10" y="46" width="7" height="15" rx="2"/><rect x="63" y="46" width="7" height="15" rx="2"/>
+        <rect x="8" y="6" width="64" height="43" rx="6"/><path fill="#545571" d="M12 11h56v17H12z"/>
+        <path stroke="#f7be44" stroke-width="3" d="M12 28h56m-34-8h12"/>
+        <path d="M8 30h64l5 13v9H3v-9z"/><path fill="white" d="M11 33h58l4 12H7z"/>
+        <path stroke="#39384b" stroke-width="1.5" d="M19 33l-2 12m10-12-1 12m10-12v12m8-12v12m9-12 1 12m7-12 2 12"/>
+        <path stroke="#242438" stroke-width="5" d="M19 33l-1 7m9-7v7m17-7v7m9-7v7m8-7 1 7"/>
+        <path stroke="#f8b537" stroke-width="4" d="M35 55v5m10-5v5"/>
+      </svg>Пианино
+    </button>
+    <button class="instrument" data-sound="guitar" aria-pressed="false">
+      <svg viewBox="0 0 80 64" aria-hidden="true">
+        <g transform="translate(40 32) rotate(49)">
+          <path fill="#874124" d="M-4-33h8V9h-8z"/><rect x="-6" y="-40" width="12" height="15" rx="3" fill="#bc6731"/>
+          <path stroke="#543539" stroke-width="3" d="M-9-36H9m-18 6H9"/>
+          <path fill="#ffb02c" stroke="#ad4926" stroke-width="3" d="M0-9C-12-9-15-3-13 5Q-11 10-16 15C-28 32-13 39 0 39S28 32 16 15Q11 10 13 5C15-3 12-9 0-9Z"/>
+          <circle cy="10" r="9" stroke="#ffdf89" fill="#562b28" stroke-width="3"/>
+          <rect x="-8" y="25" width="16" height="5" rx="2" fill="#7a3422"/>
+          <path stroke="#ffefd7" d="M-2-34v61M2-34v61"/>
+        </g>
+      </svg>Гитара
+    </button>
+    <button class="instrument" data-sound="xylo" aria-pressed="false">
+      <svg viewBox="0 0 80 64" aria-hidden="true">
+        <g transform="rotate(-10 40 32)">
+          <path stroke="#7b392c" stroke-width="6" d="M5 22l70 6M5 47l70-5"/>
+          <rect x="9" y="10" width="11" height="49" rx="4" fill="#ee4b50"/>
+          <rect x="22" y="13" width="11" height="43" rx="4" fill="#ff9530"/>
+          <rect x="35" y="16" width="11" height="37" rx="4" fill="#41b67b"/>
+          <rect x="48" y="19" width="11" height="31" rx="4" fill="#29a9e3"/>
+          <rect x="61" y="22" width="11" height="25" rx="4" fill="#915ad8"/>
+          <path stroke="#692f40" stroke-opacity=".65" stroke-width="3" stroke-linecap="round" d="M14 22h0m13 1h0m13 1h0m13 1h0m13 2h0M14 46h0m13-1h0m13-1h0m13-1h0m13-1h0"/>
+        </g>
+        <path stroke="#8f4e2c" stroke-width="4" stroke-linecap="round" d="M36 8l36 30"/>
+        <circle cx="36" cy="8" r="7" fill="#433656"/>
+      </svg>Ксилофон
+    </button>
+    <button class="instrument" data-sound="organ" aria-pressed="false">
+      <svg viewBox="0 0 80 64" aria-hidden="true">
+        <path stroke="#4968ae" stroke-width="10" stroke-linecap="round" d="M14 40V24m13 16V15m13 25V7m13 33V15m13 25V24"/>
+        <path stroke="#86c8f3" stroke-width="6" stroke-linecap="round" d="M13 40V24m13 16V15m13 25V7m13 33V15m13 25V24"/>
+        <path stroke="#343459" stroke-width="3" d="M10 28h7m6-9h7m6-8h7m6 8h7m6 9h7"/>
+        <rect x="5" y="36" width="70" height="24" rx="5" fill="#a8493e"/>
+        <path stroke="#ffb544" stroke-width="4" d="M6 39h68"/>
+        <path fill="#fffdf8" d="M12 45h56v10H12z"/>
+        <path stroke="#413252" stroke-width="4" d="M19 45v6m8-6v6m16-6v6m8-6v6m8-6v6"/>
+      </svg>Орган
+    </button>
+    <i class="speaker" aria-hidden="true"></i>
+  </div>
+  <div id="keys" role="group" aria-label="Клавиши"></div>
+  <div id="error" role="status" hidden>Не удалось включить звук. Коснитесь клавиши ещё раз.</div>
+</main>
+<script>
+'use strict';
+// The same pitch colours as 02-color-music, repeated in each octave.
+const colors = ['#e53935','#f06427','#f28b23','#f4bb24','#ebd52d','#4dae53',
+                '#20a99a','#48bce7','#426cce','#35439c','#6551a7','#b64f96'];
+const names = ['До','До♯','Ре','Ми♭','Ми','Фа','Фа♯','Соль','Ля♭','Ля','Си♭','Си'];
+const board = document.querySelector('#keys');
+const instruments = [...document.querySelectorAll('.instrument')];
+const error = document.querySelector('#error');
+const wide = matchMedia('(min-width:630px) and (orientation:landscape)');
+// Fall back to the visible height in older iOS versions without dynamic units.
+if (!CSS.supports('height','100dvh')) {
+  const fit = () => {document.body.style.height = window.innerHeight + 'px';};
+  window.addEventListener('resize', fit);
+  fit();
+}
+const fingers = new Map(), held = new Map(), voices = new Set();
+let sound = 'piano', audio, mix;
+
+function octaveRow(start, count) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.style.setProperty('--count',count);
+  let index = 0;
+  for (let midi = start; index < count; midi++) {
+    const pitch = midi % 12, label = names[pitch];
+    const black = [1,3,6,8,10].includes(pitch);
+    const key = document.createElement('button');
+    key.className = black ? 'key black' : 'key';
+    key.dataset.midi = midi;
+    key.setAttribute('aria-label', label + ' ' + (Math.floor(midi / 12) - 1));
+    key.style.setProperty('--left',100 * index / count + '%');
+    key.style.setProperty('--paint',colors[pitch]);
+    key.style.setProperty('--ink',[0,8,9,10,11].includes(pitch) ? '#fff' : '#211b32');
+    if (!black) {
+      key.textContent = label;
+      index++;
+    }
+    row.appendChild(key);
+  }
+  board.appendChild(row);
+}
+function layout() {
+  clearNotes();
+  board.textContent = '';
+  if (wide.matches) octaveRow(60,15);
+  else {
+    octaveRow(72,8);
+    octaveRow(60,8);
+  }
+}
+
+// Keep creation and resume in the gesture handler, including the first iOS tap.
+function enableAudio() {
+  try {
+    if (!audio || audio.state === 'closed') {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      audio = new Context({latencyHint:'interactive'});
+      mix = audio.createDynamicsCompressor();
+      mix.threshold.value = -12;
+      mix.knee.value = 8;
+      mix.ratio.value = 8;
+      mix.attack.value = .002;
+      mix.release.value = .17;
+      mix.connect(audio.destination);
+    }
+    error.hidden = true;
+    if (audio.state !== 'running') audio.resume().catch(() => { error.hidden = false; });
+    return true;
+  } catch {
+    error.hidden = false;
+    return false;
+  }
+}
+
+// Frequency ratio, amplitude, decay time in seconds. Organ pipes sustain.
+const timbres = {
+  piano: [[1,1,1.05],[2.001,.49,.59],[3.004,.26,.38],[4.01,.12,.19],[6.02,.08,.08]],
+  guitar:[[1,1,.65],[2,.36,.33],[3,.54,.27],[5,.32,.13],[7,.16,.08],[9,.13,.035]],
+  xylo:  [[1,1,.32],[3.99,.43,.09],[9.2,.19,.04]],
+  organ: [[.5,.44,0],[1,1,0],[2,.4,0],[3,.17,0],[4,.09,0]]
+};
+function play(midi) {
+  if (!enableAudio()) return null;
+  try {
+    // Limit release tails when several fingers sweep the board at once.
+    if (voices.size >= 24) {
+      const oldest = [...voices].find(v => v.released);
+      if (oldest) {
+        release(oldest,true);
+        voices.delete(oldest);
+      }
+    }
+    const now = audio.currentTime, hz = 440 * 2 ** ((midi-69)/12);
+    const gate = audio.createGain(), oscillators = [];
+    const voice = {gate,oscillators,start:now,kind:sound};
+    gate.connect(mix);
+    voices.add(voice);
+    const attack = sound === 'organ' ? .022 : .004;
+    for (const [ratio,level,decay] of timbres[sound]) {
+      const osc = audio.createOscillator(), amp = audio.createGain();
+      osc.frequency.value = hz * ratio;
+      amp.gain.setValueAtTime(0,now);
+      amp.gain.linearRampToValueAtTime(level * .115,now + attack);
+      if (decay) amp.gain.setTargetAtTime(0,now + attack,decay);
+      osc.connect(amp);
+      amp.connect(gate);
+      oscillators.push(osc);
+      osc.start(now);
+      if (decay) osc.stop(now + 6);
+    }
+    oscillators[0].onended = () => {gate.disconnect(); voices.delete(voice);};
+    return voice;
+  } catch {
+    error.hidden = false;
+    return null;
+  }
+}
+function release(voice, immediate = false) {
+  if (!voice || !voices.has(voice)) return;
+  voice.released = true;
+  const now = audio.currentTime;
+  const t = immediate ? now : Math.max(now,voice.start + .075);
+  const tail = immediate ? .004 : voice.kind === 'organ' ? .024 : .075;
+  voice.gate.gain.cancelScheduledValues(now);
+  voice.gate.gain.setTargetAtTime(0,t,tail);
+  for (const osc of voice.oscillators) osc.stop(t + 6*tail);
+}
+// Leave a short rainbow behind a glissando, independent of the sound envelope.
+function highlight(midi, on) {
+  // Middle C is reachable from either row. Both copies represent one note.
+  board.querySelectorAll('[data-midi="'+midi+'"]').forEach(key => {
+    clearTimeout(key.fade);
+    key.classList.toggle('down',on);
+    if (on) key.classList.add('lit');
+    else key.fade = setTimeout(() => key.classList.remove('lit'),1800);
+  });
+}
+function changeNote(id, key) {
+  const previous = fingers.get(id);
+  if (previous === key) return;
+  if (previous) {
+    const midi = previous.dataset.midi, note = held.get(midi);
+    if (--note.count === 0) {
+      release(note.voice);
+      held.delete(midi);
+      highlight(midi,false);
+    }
+  }
+  fingers.set(id,key);
+  if (!key) return;
+  const midi = key.dataset.midi;
+  if (!held.has(midi)) {
+    highlight(midi,true);
+    held.set(midi,{voice:play(Number(midi)),count:0});
+  }
+  held.get(midi).count++;
+}
+function lift(id) {
+  if (!fingers.has(id)) return;
+  changeNote(id,null);
+  fingers.delete(id);
+}
+function clearNotes() {
+  fingers.clear();
+  held.clear();
+  voices.forEach(v => release(v,true));
+  board.querySelectorAll('.lit').forEach(key => {
+    clearTimeout(key.fade);
+    key.classList.remove('lit','down');
+  });
+}
+function tryInstrument(button) {
+  sound = button.dataset.sound;
+  instruments.forEach(b => b.setAttribute('aria-pressed',String(b === button)));
+  if (!held.size) {
+    const voice = play(60);
+    if (voice) setTimeout(() => release(voice),250);
+  }
+}
+instruments.forEach(button => button.addEventListener('click',() => tryInstrument(button)));
+
+board.addEventListener('pointerdown', e => {
+  const key = e.target.closest('.key');
+  if (!key || e.button !== 0) return;
+  e.preventDefault();
+  board.setPointerCapture(e.pointerId);
+  changeNote(e.pointerId,key);
+});
+board.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const {clientX:x,clientY:y} = e;
+  const next = document.elementFromPoint(x,y)?.closest('.key') || null;
+  const previous = fingers.get(e.pointerId);
+  if (previous && next && previous !== next) {
+    // Require a small movement past the shared edge, even onto a raised black key.
+    const r = (next.classList.contains('black') ? next : previous).getBoundingClientRect();
+    const inset = Math.min(x-r.left,r.right-x,y-r.top,r.bottom-y);
+    if (Math.abs(inset) < 4) return;
+  }
+  changeNote(e.pointerId,next);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  board.addEventListener(type,e => lift(e.pointerId));
+}
+// Keyboard and accessibility activation, without replaying compatibility clicks.
+board.addEventListener('click',e => {
+  const key = e.target.closest('.key');
+  if (e.detail !== 0 || !key) return;
+  const id = Symbol();
+  changeNote(id,key);
+  setTimeout(() => lift(id),350);
+});
+document.addEventListener('touchend',() => {
+  if (audio && audio.state !== 'running') enableAudio();
+},{passive:true});
+for (const type of ['touchmove','gesturestart','selectstart','contextmenu','dragstart']) {
+  document.addEventListener(type,e => { if (e.cancelable) e.preventDefault(); },{passive:false});
+}
+window.addEventListener('blur',clearNotes);
+window.addEventListener('pagehide',clearNotes);
+document.addEventListener('visibilitychange',() => { if (document.hidden) clearNotes(); });
+if (wide.addEventListener) wide.addEventListener('change',layout);
+else wide.addListener(layout);
+layout();
+</script>
+</body>
+</html>
