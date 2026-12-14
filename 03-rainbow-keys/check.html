@@ -80,18 +80,29 @@ function chord(frame) {
   const w = frame.contentWindow, doc = frame.contentDocument;
   const key = midi => doc.querySelector('[data-midi="'+midi+'"]');
   const held = () => [...doc.querySelectorAll('.down')].map(k=>k.dataset.midi).join(',');
+  function marker(midi, width, height) {
+    const k = key(midi), face = k.querySelector('.face');
+    check(face.getBoundingClientRect().top === k.getBoundingClientRect().top, 'Зазор над клавишей ' + midi);
+    const mark = w.getComputedStyle(face,'::after');
+    check(parseFloat(mark.width) === width && parseFloat(mark.height) === height &&
+          mark.backgroundColor === mark.color, 'Знак ноты ' + midi);
+  }
   w.clearNotes();
   w.changeNote(1,key(60));
   w.changeNote(2,key(64));
   w.changeNote(3,key(67));
   check(held() === '60,64,67','Аккорд');
   check(doc.querySelector('#error').hidden,'Web Audio');
+  marker(64,13,5);
   const before = key(63).getBoundingClientRect();
   w.changeNote(2,key(63));
   check(held() === '60,63,67' && key(64).classList.contains('lit'), 'До минор и след Ми');
+  marker(63,13,5);
+  marker(64,7,7);
   const after = key(63).getBoundingClientRect();
   check(['x','y','width','height'].every(p => before[p] === after[p]), 'Смещение области касания');
   w.lift(2);
+  marker(63,7,7);
   check(held() === '60,67','Снятие средней ноты');
   w.changeNote(1,key(61));
   check(held() === '61,67' && key(61).classList.contains('lit'),'Переход на чёрную клавишу');
@@ -107,14 +118,17 @@ function chord(frame) {
     w.lift(5);
     check([upper,lower].every(k => k.classList.contains('lit')), 'Общий след До5');
   }
-  check(!held(),'Залипание');
+  w.changeNote(6,key(63));
+  marker(63,13,5);
+  w.lift(6);
+  check(!held() && !doc.querySelector('.sounding'),'Залипание');
 }
 test.onclick = async () => {
   test.disabled = true;
   result.textContent = '';
   try {
     for (const frame of frames) { measure(frame); chord(frame); }
-    result.textContent += 'Аккорды, переход на чёрную клавишу и снятие пальцев прошли проверку.\n';
+    result.textContent += 'Проверены аккорды, верхний край клавиш, черта при нажатии и точка после отпускания.\n';
     await new Promise(resolve => setTimeout(resolve,2000));
     for (const frame of frames) check(!frame.contentDocument.querySelector('.lit'),'Сброс цвета');
     result.textContent += 'Цвет погас. Проверьте жесты и звук на самом телефоне.';
