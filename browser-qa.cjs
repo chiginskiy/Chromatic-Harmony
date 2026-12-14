@@ -235,6 +235,84 @@ async function interactions(browser,type,options){
     await press('resetColors');await choose('notation','de');await press('testSound');await press('stop');
     assert.equal(await p.innerText('#soundStatus'),'');
   });
+  await check('piano samples, polyphony and borderless keys', async()=>{
+    await p.goto(music);
+    await tab('free');
+    await choose('octave',48);
+    await press('freePlayMode');
+    await p.keyboard.press('a');
+    await p.keyboard.press('d');
+    await p.keyboard.press('g');
+    await p.waitForFunction(()=>voices.size===3 && document.querySelector('#freeKeys .sounding'));
+    const voicesNow=await read(()=>Array.from(voices,s=>[s.pitch,s instanceof AudioBufferSourceNode]));
+    assert.deepEqual(voicesNow,[[60,true],[64,true],[67,true]]);
+    await p.keyboard.press('a');
+    assert.equal(await read(()=>voices.size),3);
+    await press('stop');
+    await press('freeSelectMode');
+    await choose('octave',60);
+    for(const n of [60,64,67]){
+      const key=p.locator('#freeKeys [data-midi="'+n+'"]');
+      if(mobile) await key.tap();else await key.click();
+    }
+    await press('playFree');
+    await p.waitForFunction(()=>document.querySelectorAll('#freeKeys .sounding').length===3);
+    for(const dark of [false,true]){
+      if(dark)await press('theme');
+      const plain=await p.locator('#freeKeys .key').evaluateAll(keys=>keys.every(k=>{
+        const style=getComputedStyle(k);
+        return style.outlineStyle==='none'&&style.borderTopWidth==='0px'&&style.borderLeftWidth==='0px';
+      }));
+      assert.ok(plain);
+      await p.locator('#freeKeys').screenshot({path:out+'/keys-'+(dark?'dark':'light')+'.png'});
+    }
+    await press('stop');
+    await p.locator('#freeKeys [data-midi="60"]').focus();
+    await p.keyboard.press('Tab');
+    assert.ok(await read(()=>document.activeElement.matches('.key:focus-visible')&&
+      getComputedStyle(document.activeElement,'::before').height==='4px'));
+    await tab('settings');
+    for(const tone of ['soft','piano']){
+      await choose('timbre',tone);
+      await press('testSound');
+      assert.equal(await read(()=>voices.size),tone==='soft'?12:3);
+      await press('stop');
+    }
+    // Render the same passage with both engines in the browser, without a microphone.
+    const demo=await read(async()=>{
+      const real=audio,rate=24000;
+      const result=[];
+      try{
+        for(const tone of ['soft','piano']){
+          const off=new OfflineAudioContext(1,rate*6,rate);
+          audio={destination:off.destination, currentTime:0, resume:()=>Promise.resolve(),
+            createGain:()=>off.createGain(),createOscillator:()=>off.createOscillator(),
+            createBuffer:(...args)=>off.createBuffer(...args),createBufferSource:()=>off.createBufferSource()};
+          $('timbre').value=tone;
+          $('volume').value=70;
+          const groups=[[48],[55],[60],[64],[67],[64],[48,55,60,64,67],[],[],[48,55,60,63,67]];
+          sound([],'block',.46,null,groups.map(ch=>ch.map(n=>noteOf(n))));
+          const data=(await off.startRendering()).getChannelData(0);
+          let peak=0,energy=0,pcm='';
+          for(const x of data){
+            peak=Math.max(peak,Math.abs(x));
+            energy+=x*x;
+            const y=Math.round(x*32767);
+            pcm+=String.fromCharCode(y&255,(y>>8)&255);
+          }
+          result.push({tone,peak,rms:Math.sqrt(energy/data.length),pcm:btoa(pcm)});
+          stop();
+        }
+      }finally{audio=real}
+      return result;
+    });
+    for(const {tone,peak,rms,pcm} of demo){
+      console.log('PIANO DEMO',tone,peak,rms);
+      assert.ok(peak>.02&&peak<1&&rms>.002);
+      fs.writeFileSync(out+'/'+tone+'.s16le', Buffer.from(pcm,'base64'));
+    }
+    console.log('PASS rendered both timbres, 24000 Hz mono');
+  });
   await check('audio denied',async()=>{
     const q=await ctx.newPage();monitor(q);
     await q.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined});

@@ -195,4 +195,36 @@ test('Audio mute, interruption, release and missing API',()=>m(`
   check(released===6&&!voices.size);
   audio=null;window.AudioContext=null;sound([noteOf(60)]);check(!!$('soundStatus').textContent);
 `));
+test('Embedded piano bank, tuning, decay and cache',()=>{
+  const html=fs.readFileSync(__dirname+'/'+file2,'utf8');
+  const bank=html.match(/<script type="application\/json" id="pianoBank">([\s\S]*?)<\/script>/)[1];
+  assert.equal(Object.keys(JSON.parse(bank)).length,24);
+  const api=html.slice(html.indexOf('const pianoCache'),html.indexOf('const spectra'));
+  const {pianoVoice,pianoCache}=vm.runInNewContext(api+';({pianoVoice,pianoCache})',{
+    atob,$:()=>({textContent:bank})
+  });
+  const ctx={
+    createBuffer(ch,n,sr){
+      assert.equal(ch,1);assert.equal(sr,24000);
+      const data=new Float32Array(n);
+      return {duration:n/sr,getChannelData:()=>data};
+    },
+    createBufferSource:()=>({playbackRate:{}}),
+    createGain:()=>({gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}}})
+  };
+  const references=JSON.parse(bank);
+  for(let m=36;m<=107;m++){
+    const {source,end}=pianoVoice(ctx,m,1,2.4,.4);
+    const anchor=Math.min(105,Math.round(m/3)*3);
+    assert.ok(Math.abs(source.playbackRate.value*references[anchor][0]-440*2**((m-69)/12))<1e-8);
+    assert.ok(end>2&&end<=3.4);
+    const data=source.buffer.getChannelData(0);
+    const rms=a=>Math.sqrt(a.reduce((s,n)=>s+n*n,0)/a.length);
+    assert.ok(rms(data.slice(0,6000))>.06);
+    assert.ok(rms(data.slice(-2400))<.01);
+    assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<.95));
+  }
+  assert.equal(pianoCache.size,24);
+  return '72 pitches, 24 decoded samples';
+});
 console.log({passed});
