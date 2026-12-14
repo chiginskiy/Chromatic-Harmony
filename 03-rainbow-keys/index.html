@@ -3,189 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ea5350">
+<meta name="theme-color" content="#303135">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title>Радужные клавиши · Chromatic Harmony</title>
 <style>
+:root {
+  --edge:clamp(6px,1.8vmin,17px);
+  --gap:clamp(6px,1.9vmin,18px);
+  --ink0:#2b2c31;
+  --case:#303135;
+}
 * {
-  box-sizing:border-box;
-  -webkit-tap-highlight-color:transparent;
-  -webkit-touch-callout:none;
-  -webkit-user-select:none;
-  user-select:none;
-  touch-action:none;
+  box-sizing:border-box; touch-action:none; user-select:none;
+  -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none;
 }
 html,body {
   margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none;
-  background:#df4544; color:#27263f;
-  font:700 16px/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
-  -webkit-text-size-adjust:100%;
+  background:var(--case); color:var(--ink0);
+  font:700 16px/1.14 ui-rounded,system-ui,sans-serif; -webkit-text-size-adjust:100%;
 }
-body { position:fixed; top:0; left:0; height:100dvh; transform-origin:0 0; }
+body {position:fixed; top:0; left:0; height:100dvh; transform-origin:0 0}
 main {
-  --edge:clamp(7px,2.1vmin,18px);
-  position:absolute; inset:0; margin:auto; max-width:1450px;
-  padding:var(--edge);
-  padding-top:calc(var(--edge) + env(safe-area-inset-top,0px));
-  padding-right:calc(var(--edge) + env(safe-area-inset-right,0px));
-  padding-bottom:calc(var(--edge) + env(safe-area-inset-bottom,0px));
-  padding-left:calc(var(--edge) + env(safe-area-inset-left,0px));
-  display:flex; flex-direction:column;
-  background:linear-gradient(165deg,#ff7863,#f05350 45%,#da393e);
-  box-shadow:inset 0 3px 1px #ffffff42,inset 0 -4px 1px #851c363d;
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  padding:calc(var(--edge) + env(safe-area-inset-top,0px)) calc(var(--edge) + env(safe-area-inset-right,0px))
+          calc(var(--edge) + env(safe-area-inset-bottom,0px)) calc(var(--edge) + env(safe-area-inset-left,0px));
+  background:radial-gradient(ellipse at 18% 0%,#494a4d,transparent 72%),linear-gradient(150deg,#37383c,#292a2d);
+  box-shadow:inset 0 2px 2px #ffffff18,inset 0 -3px 2px #0003;
+}
+main:before {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.08;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23g)' d='M0 0h96v96H0z'/%3E%3C/svg%3E");
 }
 button {
-  font:inherit; border:0; margin:0; padding:0; color:inherit; cursor:pointer;
-  -webkit-appearance:none; appearance:none; position:relative;
+  appearance:none; -webkit-appearance:none; position:relative; font:inherit; color:inherit;
+  cursor:pointer; background:none; padding:0; border:0; margin:0;
 }
-button:focus-visible { outline:3px solid #2299ff; outline-offset:-4px; }
 .instruments {
-  display:flex; align-items:center; justify-content:center;
-  gap:clamp(5px,1.8vmin,16px); flex:none;
-  height:clamp(64px,18%,128px); padding:0 0 calc(var(--edge) + 5px);
+  display:flex; justify-content:center; gap:var(--gap); height:clamp(84px,15%,140px);
+  padding:2px 2px clamp(13px,3.2vmin,23px); flex:none;
 }
 .instrument {
-  height:100%; min-width:0; max-width:164px; flex:1;
-  background:linear-gradient(#fffdf4,#ffebd4); border-radius:clamp(12px,4vmin,24px);
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:3px; padding:5px 0 7px;
-  font-size:clamp(12px,3.55vw,19px); letter-spacing:-.03em;
-  box-shadow:inset 0 2px 0 #fff,0 4px #edba9a,0 6px 0 #ac2d38,0 8px 8px #98113242;
+  flex:1; min-width:0; max-width:230px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:3px; padding:5px 0 7px;
+  font-size:clamp(11px,3.38vw,19px); letter-spacing:-.01em;
+  border-radius:clamp(13px,4.6vmin,29px);
+  background:linear-gradient(160deg,#fffef7,#e9e7de);
+  box-shadow:inset 0 2px #fff,0 3px #aaa8a1,0 5px 1px #191a1c,0 7px 5px #0004;
 }
 .instrument[aria-pressed=true] {
-  background:linear-gradient(#ffdf56,#ffc233); transform:translateY(3px);
-  box-shadow:inset 0 3px 4px #e78d23,0 2px #e78d23,0 0 0 3px #a92c36;
+  background:linear-gradient(#ffe197,#ffd064);
+  box-shadow:inset 0 3px 5px #b0772677,0 1px #bf8d3c,0 0 0 3px #202125;
 }
-.instrument svg { width:82%; max-width:110px; height:100%; min-height:0; pointer-events:none; }
-.speaker {
-  display:none; width:min(11vw,150px); height:72%; margin:0 1.5vw;
-  background:radial-gradient(circle,#922236 0 2px,#ff9980 2.5px,transparent 3.5px) center / 10px 10px;
-  border-radius:50%; opacity:.85;
-}
-#keys {
-  flex:1; min-height:0; display:grid; grid-template-rows:1fr 1fr;
-  gap:calc(var(--edge) + 2px);
-}
+.instrument svg {width:86%; height:100%; min-height:0; max-height:92px; pointer-events:none}
+.instrument:active {box-shadow:inset 0 3px 6px #0004}
+.instrument:active svg {transform:translateY(1px) scale(.96)}
+#keys {min-height:0; flex:1; display:grid; grid-template-rows:1fr 1fr; gap:clamp(8px,2vmin,17px)}
 .row {
-  position:relative; border:4px solid #272337; background:#272337; border-radius:13px;
-  box-shadow:0 2px 1px #ff9a86,0 -2px 1px #aa2838; overflow:hidden;
+  isolation:isolate; position:relative; overflow:hidden;
+  background:#393a3d; border:3px solid #191a1d; border-radius:12px;
+  box-shadow:0 -2px 2px #0006,0 2px 1px #ffffff26;
 }
+/* Only the face moves. The button remains a stationary hit target. */
 .key {
-  position:absolute; top:0; height:100%; width:calc(100% / var(--count)); left:var(--left);
-  display:flex; align-items:flex-end; justify-content:center;
-  padding-bottom:clamp(15px,4.6vh,46px);
-  background:linear-gradient(#ded9dd,#fffdf9 12%,#fffefa 80%,#fff9ef);
-  color:#38354a; border-radius:3px 3px 9px 9px;
-  font-size:clamp(13px,3.7vw,21px); letter-spacing:-.045em;
-  box-shadow:inset 0 -7px #d4ced1,inset 0 -9px #f4eeeb,inset 0 8px 8px #27233720;
+  position:absolute; top:0; left:var(--left); width:calc(100% / var(--count)); height:100%;
+  font-size:clamp(12px,3.5vw,24px); letter-spacing:-.025em;
 }
-.key::after {
-  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
-  box-shadow:inset 0 0 0 1px #282338;
+.black {z-index:1; transform:translateX(-50%); width:calc(74% / var(--count)); height:49%}
+.face {
+  display:flex; align-items:flex-end; justify-content:center; position:absolute; inset:0 1px;
+  pointer-events:none; padding-bottom:clamp(28px,5.6vh,60px); border-radius:3px 3px 10px 10px; overflow:hidden;
+  background:linear-gradient(#d5d4d1,#fffefa 10%,#fffefa 80%,#f8f6f0);
+  box-shadow:inset 0 -6px #cac8c3,inset 0 -8px #fff;
 }
-.black {
-  z-index:1; height:48%; width:calc(77% / var(--count)); transform:translateX(-50%);
-  background:linear-gradient(95deg,#302e44,#201f31 75%); color:white;
-  box-shadow:inset 0 -9px #12101e,0 5px 4px #211d343d; border-radius:0 0 8px 8px;
+.black .face {
+  inset:0; border-radius:0 0 11px 11px; padding:0;
+  background:linear-gradient(97deg,#3b3c41,#23242a);
+  box-shadow:inset 0 -8px #111216,inset 0 -10px #55565c,inset 3px 0 2px #ffffff20,1px 5px 5px #17182044;
 }
-.black::before {
-  content:""; position:absolute; inset:0 3px 10px; border-radius:0 0 5px 5px;
-  background:linear-gradient(#242235,#444357); box-shadow:0 1px 0 #888799,inset 1px 0 #ffffff22;
+.face b {position:relative; font:inherit}
+.face:before,.face:after {content:""; position:absolute; pointer-events:none}
+.key:not(.black):not(.lit) .face:after {
+  width:clamp(7px,2vmin,14px); aspect-ratio:1; bottom:clamp(13px,2.4vh,30px);
+  border-radius:50%; background:var(--paint); box-shadow:0 0 0 1px #23242a24;
 }
-.key.lit {
-  background:var(--paint); color:var(--ink);
+.lit .face {color:var(--ink)}
+.lit .face:before {
+  inset:0; background:linear-gradient(#fff5,transparent 56%),var(--paint);
+  box-shadow:inset 0 6px 7px #0002,inset 0 -6px #0002,inset 0 -8px #fff3;
 }
-.key.down {
-  padding-bottom:clamp(12px,4.1vh,43px);
-  box-shadow:inset 0 -4px #20153540,inset 0 7px 8px #20153530;
+.lit .face b {background:var(--paint); border-radius:5px; box-shadow:0 0 0 3px var(--paint)}
+.black.lit .face:before {
+  inset:0 3px 8px; border-radius:0 0 8px 8px;
+  background:var(--paint); box-shadow:inset 2px -3px #fff2;
 }
-.black.lit::before { background:linear-gradient(transparent,#ffffff26); }
-.key.down::after {border-bottom:5px solid currentColor;}
+.down .face {transform:translateY(3px)}
+.down .face:after {
+  top:55%; left:50%; transform:translateX(-50%); width:12px; height:12px;
+  border:3px solid currentColor; border-radius:50%;
+}
+.black.down .face:after {top:16%; width:9px; height:9px; border-width:2px}
+.key:focus-visible {outline:none}
+.instrument:focus-visible,.key:focus-visible .face {outline:3px solid #0864cc; outline-offset:-5px}
+.black:focus-visible .face {outline-color:#a6ddff}
 #error {
   position:absolute; inset:auto 5% 10%; z-index:5; text-align:center;
-  border-radius:12px; background:#fff; padding:12px; pointer-events:none;
+  border-radius:12px; background:white; padding:12px; pointer-events:none;
 }
-@media(min-width:630px) and (orientation:landscape) {
+@media (orientation:landscape) {
   #keys {grid-template-rows:1fr}
-  .instruments {height:clamp(68px,26%,140px)}
-  .speaker {display:block}
-  .instrument {flex-direction:row; padding:4px; gap:0; font-size:clamp(13px,1.94vw,19px)}
-  .instrument svg {width:42%}
-  .key {font-size:clamp(13px,1.88vw,23px)}
-  .black {width:calc(72% / var(--count)); height:52%}
+  .instruments {height:clamp(60px,19%,138px)}
+  .instrument {flex-direction:row; font-size:clamp(11px,1.8vw,22px); gap:clamp(4px,.75vw,15px); max-width:310px; padding:3px 0}
+  .instrument svg {width:32%; max-width:110px}
+  .key {font-size:clamp(11px,1.7vw,25px)}
+  .face {padding-bottom:clamp(30px,9.5vh,70px)}
 }
-@media(max-height:500px) {
-  .instruments {height:clamp(60px,26%,94px)}
-  .speaker {width:9vw; margin:0 .7vw}
-  .key {padding-bottom:6vh}
-  .key.down {padding-bottom:calc(6vh - 3px)}
+@media (orientation:landscape) and (max-width:740px) {
+  .instrument {font-size:clamp(10px,2vw,13px); gap:3px}
+  .instrument svg {width:30%}
+  .key {font-size:clamp(10px,2.1vw,14px)}
 }
-@media(max-width:740px) and (orientation:landscape) {
-  .speaker {display:none}
-}
-@media(max-width:629px) and (orientation:landscape) {
-  .instrument svg {width:45%}
-  .instrument {flex-direction:row; font-size:12px}
-  .key {font-size:15px; padding-bottom:12px}
-  .key.down {padding-bottom:9px}
+@media (hover:hover) {.instrument:hover{filter:brightness(.97)}}
+@media (prefers-reduced-motion:no-preference) {
+  .instrument svg {transition:transform 90ms}
+  .face {transition:transform 75ms ease-out}
+  .down .face {transition:none}
+  .lit:not(.down) .face:before {animation:linger 1.8s linear both}
+  @keyframes linger {0%,68%{opacity:1}100%{opacity:0}}
+  .demo .sound,.demo .pipe {transform-box:fill-box; transform-origin:center; animation:play .24s ease-out}
+  .demo .pipe {animation-delay:calc(var(--i)*18ms)}
+  [data-sound=xylo].demo .sound {transform-origin:90% 90%; animation-name:strike}
+  [data-sound=guitar].demo .sound {animation:vibrate .05s 5}
+  @keyframes play {40%{transform:translateY(3px)}}
+  @keyframes vibrate {50%{transform:translateX(1.5px)}}
+  @keyframes strike {40%{transform:rotate(-18deg)}}
 }
 </style>
 </head>
 <body>
 <main aria-label="Радужные клавиши">
   <div class="instruments" role="group" aria-label="Инструмент">
-    <i class="speaker" aria-hidden="true"></i>
     <button class="instrument" data-sound="piano" aria-pressed="true">
-      <svg viewBox="0 0 80 64" aria-hidden="true" fill="#35344c">
-        <rect x="10" y="46" width="7" height="15" rx="2"/><rect x="63" y="46" width="7" height="15" rx="2"/>
-        <rect x="8" y="6" width="64" height="43" rx="6"/><path fill="#545571" d="M12 11h56v17H12z"/>
-        <path stroke="#f7be44" stroke-width="3" d="M12 28h56m-34-8h12"/>
-        <path d="M8 30h64l5 13v9H3v-9z"/><path fill="white" d="M11 33h58l4 12H7z"/>
-        <path stroke="#39384b" stroke-width="1.5" d="M19 33l-2 12m10-12-1 12m10-12v12m8-12v12m9-12 1 12m7-12 2 12"/>
-        <path stroke="#242438" stroke-width="5" d="M19 33l-1 7m9-7v7m17-7v7m9-7v7m8-7 1 7"/>
-        <path stroke="#f8b537" stroke-width="4" d="M35 55v5m10-5v5"/>
-      </svg>Пианино
-    </button>
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="13" y="10" width="70" height="43" rx="5" fill="#303454"/><rect x="15" y="49" width="7" height="21" rx="2" fill="#303454"/><rect x="74" y="49" width="7" height="21" rx="2" fill="#303454"/><rect x="29" y="53" width="38" height="10" rx="2" fill="#303454"/><path d="M43 63v5m10-5v5" stroke="#ffd16b" fill="none" stroke-width="4"/><rect x="17" y="14" width="62" height="18" rx="2" fill="#535e89"/><rect x="40" y="25" width="16" height="3" rx="1" fill="#ffd16b"/><rect x="10" y="7" width="76" height="6" rx="2" fill="#303454"/><rect x="13" y="33" width="70" height="3" rx="0" fill="#ffd16b"/><path d="M13 36H83L88 49V58H8V49Z" fill="#303454"/>
+        <g class="sound"><path d="M20 39h56l3 13H17z" fill="#fffaf0"/><path d="M27 39v12M34 39v12M41 39v12M48 39v12M55 39v12M62 39v12M69 39v12" stroke="#303454" fill="none" stroke-width="1"/><path d="M27 39v6M34 39v6M48 39v6M55 39v6M62 39v6" stroke="#303454" fill="none" stroke-width="4"/></g><path d="M12 54H84M16 9H80" stroke="#8994b0" fill="none" stroke-width="1.6"/><path d="M23 18H39M43 18H46" stroke="#838fb5" fill="none" stroke-width="2"/>
+      </svg>Пианино</button>
     <button class="instrument" data-sound="guitar" aria-pressed="false">
-      <svg viewBox="0 0 80 64" aria-hidden="true">
-        <g transform="translate(40 32) rotate(49)">
-          <path fill="#874124" d="M-4-33h8V9h-8z"/><rect x="-6" y="-40" width="12" height="15" rx="3" fill="#bc6731"/>
-          <path stroke="#543539" stroke-width="3" d="M-9-36H9m-18 6H9"/>
-          <path fill="#ffb02c" stroke="#ad4926" stroke-width="3" d="M0-9C-12-9-15-3-13 5Q-11 10-16 15C-28 32-13 39 0 39S28 32 16 15Q11 10 13 5C15-3 12-9 0-9Z"/>
-          <circle cy="10" r="9" stroke="#ffdf89" fill="#562b28" stroke-width="3"/>
-          <rect x="-8" y="25" width="16" height="5" rx="2" fill="#7a3422"/>
-          <path stroke="#ffefd7" d="M-2-34v61M2-34v61"/>
-        </g>
-      </svg>Гитара
-    </button>
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(48 37) rotate(51) scale(.91)"><path d="M-9-44H9M-9-38H9M-9-32H9" stroke="#73442e" fill="none" stroke-width="3"/><rect x="-6" y="-48" width="12" height="20" rx="3" fill="#aa4b31"/><rect x="-4" y="-31" width="8" height="27" rx="1" fill="#73442e"/><path fill="#fcca5a" d="M0-12C-12-12-19-5-16 5Q-14 11-21 17C-34 34-18 46 0 46S34 34 21 17Q14 11 16 5C19-5 12-12 0-12Z" stroke="#aa4b31" stroke-width="3"/><path d="M-16 34Q-24 27-16 20M-12 15l1-2" stroke="#ffec99" fill="none" stroke-width="2.4"/><path d="M10 5Q20 18 7 22Q14 13 10 5" fill="#c9582b"/><rect x="-4" y="-31" width="8" height="32" rx="1" fill="#73442e"/><circle cx="0" cy="10" r="11" fill="#fffaf0"/><circle cx="0" cy="10" r="8" fill="#3b3f5b"/><rect x="-11" y="27" width="22" height="5" rx="2" fill="#73442e"/>
+        <g class="sound"><path d="M-1.6-42V29M1.6-42V29" stroke="#fffaf0" fill="none" stroke-width="1.3"/></g></g>
+      </svg>Гитара</button>
     <button class="instrument" data-sound="xylo" aria-pressed="false">
-      <svg viewBox="0 0 80 64" aria-hidden="true">
-        <g transform="rotate(-10 40 32)">
-          <path stroke="#7b392c" stroke-width="6" d="M5 22l70 6M5 47l70-5"/>
-          <rect x="9" y="10" width="11" height="49" rx="4" fill="#ee4b50"/>
-          <rect x="22" y="13" width="11" height="43" rx="4" fill="#ff9530"/>
-          <rect x="35" y="16" width="11" height="37" rx="4" fill="#41b67b"/>
-          <rect x="48" y="19" width="11" height="31" rx="4" fill="#29a9e3"/>
-          <rect x="61" y="22" width="11" height="25" rx="4" fill="#915ad8"/>
-          <path stroke="#692f40" stroke-opacity=".65" stroke-width="3" stroke-linecap="round" d="M14 22h0m13 1h0m13 1h0m13 1h0m13 2h0M14 46h0m13-1h0m13-1h0m13-1h0m13-1h0"/>
-        </g>
-        <path stroke="#8f4e2c" stroke-width="4" stroke-linecap="round" d="M36 8l36 30"/>
-        <circle cx="36" cy="8" r="7" fill="#433656"/>
-      </svg>Ксилофон
-    </button>
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="rotate(-9 48 38)"><path d="M8 26l80 8M8 52l80-3" stroke="#73442e" fill="none" stroke-width="6"/><rect x="10" y="13" width="11" height="57" rx="4" fill="#743e47"/><rect x="10" y="10" width="11" height="57" rx="4" fill="#ed5054"/><path d="M15.5 26.0v.2M15.5 52.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="23" y="16" width="11" height="52" rx="4" fill="#743e47"/><rect x="23" y="13" width="11" height="52" rx="4" fill="#ff922d"/><path d="M28.5 27.3v.2M28.5 51.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="36" y="19" width="11" height="47" rx="4" fill="#743e47"/><rect x="36" y="16" width="11" height="47" rx="4" fill="#faca36"/><path d="M41.5 28.6v.2M41.5 51.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="49" y="22" width="11" height="42" rx="4" fill="#743e47"/><rect x="49" y="19" width="11" height="42" rx="4" fill="#44b890"/><path d="M54.5 29.9v.2M54.5 50.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="62" y="25" width="11" height="37" rx="4" fill="#743e47"/><rect x="62" y="22" width="11" height="37" rx="4" fill="#399bdc"/><path d="M67.5 31.2v.2M67.5 50.0v.2" stroke="#fffaf0" fill="none" stroke-width="3"/><rect x="75" y="28" width="11" height="32" rx="4" fill="#743e47"/><rect x="75" y="25" width="11" height="32" rx="4" fill="#885aa8"/><path d="M80.5 32.5v.2M80.5 49.5v.2" stroke="#fffaf0" fill="none" stroke-width="3"/></g>
+        <g class="sound"><path d="M47 11L87 35" stroke="#fffaf0" fill="none" stroke-width="8"/><path d="M47 11L87 35" stroke="#73442e" fill="none" stroke-width="4.5"/><circle cx="47" cy="11" r="9" fill="#fffaf0"/><circle cx="47" cy="11" r="7" fill="#303454"/></g>
+      </svg>Ксилофон</button>
     <button class="instrument" data-sound="organ" aria-pressed="false">
-      <svg viewBox="0 0 80 64" aria-hidden="true">
-        <path stroke="#4968ae" stroke-width="10" stroke-linecap="round" d="M14 40V24m13 16V15m13 25V7m13 33V15m13 25V24"/>
-        <path stroke="#86c8f3" stroke-width="6" stroke-linecap="round" d="M13 40V24m13 16V15m13 25V7m13 33V15m13 25V24"/>
-        <path stroke="#343459" stroke-width="3" d="M10 28h7m6-9h7m6-8h7m6 8h7m6 9h7"/>
-        <rect x="5" y="36" width="70" height="24" rx="5" fill="#a8493e"/>
-        <path stroke="#ffb544" stroke-width="4" d="M6 39h68"/>
-        <path fill="#fffdf8" d="M12 45h56v10H12z"/>
-        <path stroke="#413252" stroke-width="4" d="M19 45v6m8-6v6m16-6v6m8-6v6m8-6v6"/>
-      </svg>Орган
-    </button>
-    <i class="speaker" aria-hidden="true"></i>
+      <svg aria-hidden="true" viewBox="0 0 96 76" stroke-linecap="round" stroke-linejoin="round">
+        <defs><linearGradient id="pipe"><stop offset="0.00" stop-color="#477e9e"/><stop offset="0.33" stop-color="#b6eced"/><stop offset="0.67" stop-color="#7ccbdc"/><stop offset="1.00" stop-color="#4781ac"/></linearGradient></defs><rect x="10" y="38" width="76" height="18" rx="3" fill="#aa4b31"/>
+        <g class="pipe" style="--i:0"><rect x="12.0" y="20" width="9" height="26" rx="1" fill="url(#pipe)"/><rect x="12.0" y="20" width="9" height="3" rx="1" fill="#303454"/><rect x="14.0" y="27" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:1"><rect x="22.5" y="13" width="9" height="33" rx="1" fill="url(#pipe)"/><rect x="22.5" y="13" width="9" height="3" rx="1" fill="#303454"/><rect x="24.5" y="29" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:2"><rect x="33.0" y="7" width="9" height="39" rx="1" fill="url(#pipe)"/><rect x="33.0" y="7" width="9" height="3" rx="1" fill="#303454"/><rect x="35.0" y="31" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:3"><rect x="43.5" y="3" width="9" height="43" rx="1" fill="url(#pipe)"/><rect x="43.5" y="3" width="9" height="3" rx="1" fill="#303454"/><rect x="45.5" y="33" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:4"><rect x="54.0" y="7" width="9" height="39" rx="1" fill="url(#pipe)"/><rect x="54.0" y="7" width="9" height="3" rx="1" fill="#303454"/><rect x="56.0" y="31" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:5"><rect x="64.5" y="13" width="9" height="33" rx="1" fill="url(#pipe)"/><rect x="64.5" y="13" width="9" height="3" rx="1" fill="#303454"/><rect x="66.5" y="29" width="5" height="4" rx="0" fill="#3b3f5b"/></g>
+        <g class="pipe" style="--i:6"><rect x="75.0" y="20" width="9" height="26" rx="1" fill="url(#pipe)"/><rect x="75.0" y="20" width="9" height="3" rx="1" fill="#303454"/><rect x="77.0" y="27" width="5" height="4" rx="0" fill="#3b3f5b"/></g><rect x="7" y="42" width="82" height="6" rx="2" fill="#aa4b31"/><rect x="10" y="47" width="76" height="21" rx="3" fill="#73442e"/><rect x="8" y="44" width="80" height="3" rx="1" fill="#ffd16b"/><path d="M20 50h56l3 13H17z" fill="#fffaf0"/><path d="M27 50v12M34 50v12M41 50v12M48 50v12M55 50v12M62 50v12M69 50v12" stroke="#303454" fill="none" stroke-width="1"/><path d="M27 50v6M34 50v6M48 50v6M55 50v6M62 50v6" stroke="#303454" fill="none" stroke-width="4"/><rect x="8" y="64" width="80" height="5" rx="2" fill="#aa4b31"/>
+      </svg>Орган</button>
   </div>
   <div id="keys" role="group" aria-label="Клавиши"></div>
   <div id="error" role="status" hidden>Не удалось включить звук. Коснитесь клавиши ещё раз.</div>
@@ -199,7 +182,7 @@ const names = ['До','До♯','Ре','Ми♭','Ми','Фа','Фа♯','Сол
 const board = document.querySelector('#keys');
 const instruments = [...document.querySelectorAll('.instrument')];
 const error = document.querySelector('#error');
-const wide = matchMedia('(min-width:630px) and (orientation:landscape)');
+const wide = matchMedia('(orientation:landscape)');
 // A browser can retain a magnified, offset view when opening a local file or
 // rotating. Keep the whole instrument inside that view, including its controls.
 const viewport = window.visualViewport;
@@ -247,9 +230,14 @@ function octaveRow(start, count) {
     key.setAttribute('aria-label', label + ' ' + (Math.floor(midi / 12) - 1));
     key.style.setProperty('--left',100 * index / count + '%');
     key.style.setProperty('--paint',colors[pitch]);
-    key.style.setProperty('--ink',[0,8,9,10,11].includes(pitch) ? '#fff' : '#211b32');
+    key.style.setProperty('--ink',pitch >= 8 ? '#fff' : '#080808');
+    const face = document.createElement('span');
+    face.className = 'face';
+    key.appendChild(face);
     if (!black) {
-      key.textContent = label;
+      const text = document.createElement('b');
+      text.textContent = label;
+      face.appendChild(text);
       index++;
     }
     row.appendChild(key);
@@ -391,6 +379,9 @@ function tryInstrument(button) {
   instruments.forEach(b => b.setAttribute('aria-pressed',String(b === button)));
   if (!held.size) {
     const voice = play(60);
+    button.classList.add('demo');
+    clearTimeout(button.flash);
+    button.flash = setTimeout(() => button.classList.remove('demo'),380);
     if (voice) setTimeout(() => release(voice),250);
   }
 }
