@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ea5350">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
@@ -22,7 +22,7 @@ html,body {
   font:700 16px/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
   -webkit-text-size-adjust:100%;
 }
-body { position:fixed; inset:0; height:100dvh; }
+body { position:fixed; top:0; left:0; height:100dvh; transform-origin:0 0; }
 main {
   --edge:clamp(7px,2.1vmin,18px);
   position:absolute; inset:0; margin:auto; max-width:1450px;
@@ -200,12 +200,36 @@ const board = document.querySelector('#keys');
 const instruments = [...document.querySelectorAll('.instrument')];
 const error = document.querySelector('#error');
 const wide = matchMedia('(min-width:630px) and (orientation:landscape)');
-// Fall back to the visible height in older iOS versions without dynamic units.
-if (!CSS.supports('height','100dvh')) {
-  const fit = () => {document.body.style.height = window.innerHeight + 'px';};
-  window.addEventListener('resize', fit);
-  fit();
+// A browser can retain a magnified, offset view when opening a local file or
+// rotating. Keep the whole instrument inside that view, including its controls.
+const viewport = window.visualViewport;
+function fitKeyboard() {
+  const style = document.body.style;
+  if (!viewport) {
+    style.height = window.innerHeight + 'px';
+    return;
+  }
+  const {width,height,scale,offsetLeft,offsetTop} = viewport;
+  if (!(width > 0 && height > 0 && scale > 0)) return;
+  style.width = width * scale + 'px';
+  style.height = height * scale + 'px';
+  style.transform = scale === 1 && !offsetLeft && !offsetTop ? 'none' :
+    'translate(' + offsetLeft + 'px,' + offsetTop + 'px) scale(' + 1/scale + ')';
 }
+let pendingFit = 0;
+function scheduleFit() {
+  if (pendingFit) return;
+  pendingFit = requestAnimationFrame(() => {
+    pendingFit = 0;
+    fitKeyboard();
+  });
+}
+viewport?.addEventListener('resize',scheduleFit);
+viewport?.addEventListener('scroll',scheduleFit);
+for (const type of ['resize','pageshow','orientationchange']) {
+  window.addEventListener(type,scheduleFit);
+}
+fitKeyboard();
 const fingers = new Map(), held = new Map(), voices = new Set();
 let sound = 'piano', audio, mix;
 
@@ -406,8 +430,8 @@ board.addEventListener('click',e => {
 document.addEventListener('touchend',() => {
   if (audio && audio.state !== 'running') enableAudio();
 },{passive:true});
-for (const type of ['touchmove','gesturestart','selectstart','contextmenu','dragstart']) {
-  document.addEventListener(type,e => { if (e.cancelable) e.preventDefault(); },{passive:false});
+for (const type of ['touchmove','gesturestart','gesturechange','dblclick','selectstart','contextmenu','dragstart']) {
+  document.addEventListener(type,e => { if (e.cancelable) e.preventDefault(); },{passive:false,capture:true});
 }
 window.addEventListener('blur',clearNotes);
 window.addEventListener('pagehide',clearNotes);
